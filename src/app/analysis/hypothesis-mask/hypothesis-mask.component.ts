@@ -9,7 +9,7 @@ import { PersonDialogComponent } from '../../forms/person-popup/person-popup.com
 import { SplashDialogComponent } from '../../ui/splash-dialog/splash-dialog.component';
 
 import { CaseMaskComponent, PersonCaseEvent } from '../../forms/case-mask/case-mask.component';
-import { ClientErrorService } from '../../client-error.service';
+import { LogService } from '../../log.service';
 
 type Hypothesis = Schema['Hypothesis']['type']
 type Person = Schema['Person']['type']
@@ -25,7 +25,7 @@ type Coordinates = Schema['Coordinates']['type']
 export class HypothesisMaskComponent extends CaseMaskComponent {
 
   private dataService = inject(DataService)
-  private logService = inject(ClientErrorService)
+  private logService = inject(LogService)
 
   people = input.required<Person[]>()
   event = input.required<Event>()

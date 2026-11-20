@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CLIENT_ERROR_CLIENT, ClientErrorService } from './client-error.service';
+import { CLIENT_ERROR_CLIENT, LogService } from './log.service';
 import { UserData, UserProfileService } from './user-profile.service';
 import { signal } from '@angular/core';
 
-describe('ClientErrorService', () => {
+describe('LogService', () => {
   const reportClientError = vi.fn()
 
   const userData = new UserData(
@@ -35,7 +35,7 @@ describe('ClientErrorService', () => {
 
   it('sends one report with the cumulative count for matching errors in one minute', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const service = TestBed.inject(ClientErrorService);
+    const service = TestBed.inject(LogService);
     service.report(new Error('same failure'));
     service.report(new Error('same failure'));
 
@@ -55,7 +55,7 @@ describe('ClientErrorService', () => {
 
   it('starts a new count window after the previous report is sent', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const service = TestBed.inject(ClientErrorService);
+    const service = TestBed.inject(LogService);
     service.report(new Error('same failure'));
     await vi.advanceTimersByTimeAsync(60_000);
     service.report(new Error('same failure'));
@@ -67,7 +67,7 @@ describe('ClientErrorService', () => {
 
   it('allows local error logging to be disabled', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const service = TestBed.inject(ClientErrorService);
+    const service = TestBed.inject(LogService);
     service.setConsoleLoggingEnabled(false);
 
     service.report(new Error('local-only setting'));

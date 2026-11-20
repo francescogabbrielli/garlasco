@@ -6,7 +6,7 @@ import type { Schema } from '../../../../amplify/data/resource';
 import { EscapeStack } from '../../escape-stack.service';
 import { DataService } from '../../data.service';
 import { SplashDialogComponent } from '../../ui/splash-dialog/splash-dialog.component';
-import { ClientErrorService } from '../../client-error.service';
+import { LogService } from '../../log.service';
 
 type Person = Schema['Person']['type']
 
@@ -20,7 +20,7 @@ export class PersonDialogComponent implements OnInit, OnDestroy {
 
   private escapeStack = inject(EscapeStack)
   private dataService = inject(DataService)
-  private logService = inject(ClientErrorService)
+  private logService = inject(LogService)
 
   private offEscape?: () => void
 

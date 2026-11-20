@@ -66,7 +66,7 @@ function getErrorDetails(error: unknown): ClientErrorDetails {
 }
 
 @Injectable({ providedIn: 'root' })
-export class ClientErrorService {
+export class LogService {
   private readonly client = inject(CLIENT_ERROR_CLIENT)
   private readonly userService = inject(UserProfileService)
   private readonly pendingReports = new Map<string, PendingReport>()

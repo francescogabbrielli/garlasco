@@ -7,8 +7,7 @@ import { MainComponent } from '../main.component';
 
 import { CHAT_CLIENT } from './chat-client';
 import { EscapeStack } from '../../escape-stack.service';
-import { ClientErrorService } from '../../client-error.service';
-import { MessageTemplateType$ } from '@aws-sdk/client-cognito-identity-provider';
+import { LogService } from '../../log.service';
 
 type BotId = (typeof bots)[number]['definition'];
 
@@ -52,7 +51,7 @@ interface ChatMessage {
 export class BotChatComponent implements OnDestroy {
 
   private readonly client = inject(CHAT_CLIENT)
-  private readonly logService = inject(ClientErrorService)
+  private readonly logService = inject(LogService)
   private readonly escapeStack = inject(EscapeStack)
 
   @ViewChild('messages') private messagesContainer?: ElementRef<HTMLDivElement>
@@ -230,7 +229,7 @@ export class BotChatComponent implements OnDestroy {
   }
 
   async selectBot(id: BotId): Promise<void> {
-    console.log("SELECT BOT "+id, this.session())
+    // console.log("SELECT BOT "+id, this.session())
     this.shouldFollowMessages = true
     this.botId.set(id)
     this.closeBotMenu()

@@ -1,11 +1,11 @@
 import { ErrorHandler, Injectable, inject } from '@angular/core';
-import { ClientErrorService } from './client-error.service';
+import { LogService } from './log.service';
 
 @Injectable()
 export class AppErrorHandler implements ErrorHandler {
-  private readonly clientErrorService = inject(ClientErrorService);
+  private readonly logService = inject(LogService);
 
   handleError(error: unknown): void {
-    this.clientErrorService.report(error);
+    this.logService.report(error);
   }
 }

@@ -4,7 +4,7 @@ import { GoogleMap, MapAdvancedMarker, MapPolyline } from '@angular/google-maps'
 import { Schema } from '../../../../amplify/data/resource';
 import { GeoService } from '../../geo.service';
 import { GoogleMapsLoaderService } from '../../google-maps-loader.service';
-import { ClientErrorService } from '../../client-error.service';
+import { LogService } from '../../log.service';
 
 type Coordinates = Schema['Coordinates']['type']
 type Event = Schema['Event']['type']
@@ -19,7 +19,7 @@ export class MapFilterComponent implements OnInit {
 
   private geoService = inject(GeoService)
   private mapsLoader = inject(GoogleMapsLoaderService)
-  private logService = inject(ClientErrorService)
+  private logService = inject(LogService)
 
   initialBounds = input<Coordinates | null>(null)
   mapId = window.__appConfig?.googleMapsMapId

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { AppErrorHandler } from './app-error-handler';
-import { ClientErrorService } from './client-error.service';
+import { LogService } from './log.service';
 
 describe('AppErrorHandler', () => {
   it('forwards uncaught errors to the centralized client error service', () => {
@@ -9,7 +9,7 @@ describe('AppErrorHandler', () => {
     TestBed.configureTestingModule({
       providers: [
         AppErrorHandler,
-        { provide: ClientErrorService, useValue: { report } }
+        { provide: LogService, useValue: { report } }
       ]
     });
 

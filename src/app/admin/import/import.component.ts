@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { ImportService, type ImportSummary } from './import.service';
-import { ClientErrorService } from '../../client-error.service';
+import { LogService } from '../../log.service';
 
 @Component({
   selector: 'app-import',
@@ -13,7 +13,7 @@ import { ClientErrorService } from '../../client-error.service';
 })
 export class ImportComponent {
   private readonly importService = inject(ImportService)
-  private readonly logService = inject(ClientErrorService)
+  private readonly logService = inject(LogService)
 
   readonly progress = this.importService.progress;
   jsonInput = signal('')
