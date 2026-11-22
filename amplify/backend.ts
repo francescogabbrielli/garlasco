@@ -15,6 +15,7 @@ import { updateUserGroupsFn } from './functions/update-user-groups/resource';
 import { reportClientErrorFn } from './functions/report-client-error/resource';
 import { createBotEventFn } from './functions/create-bot-event/resource';
 import { searchEventsByPersonFn } from './functions/search-events-by-person/resource';
+import { sendNotificationFn } from './functions/send-notification/resource';
 
 const backend = defineBackend({
   
@@ -32,6 +33,7 @@ const backend = defineBackend({
   reportClientErrorFn,
   createBotEventFn,
   searchEventsByPersonFn,
+  sendNotificationFn,
   
 })
 
@@ -127,6 +129,13 @@ backend.updateUserGroupsFn.resources.lambda.addToRolePolicy(
   })
 )
 
+backend.sendNotificationFn.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['cognito-idp:ListUsersInGroup'],
+    resources: [userPoolArn],
+  })
+)
+
 // 5. Inject the User Pool ID into both Lambdas
 const userPoolId = backend.auth.resources.userPool.userPoolId;
 backend.listUsersFn.resources.cfnResources.cfnFunction.addPropertyOverride(
@@ -134,6 +143,10 @@ backend.listUsersFn.resources.cfnResources.cfnFunction.addPropertyOverride(
   userPoolId
 );
 backend.updateUserGroupsFn.resources.cfnResources.cfnFunction.addPropertyOverride(
+  'Environment.Variables.AUTH_USERPOOL_ID',
+  userPoolId
+)
+backend.sendNotificationFn.resources.cfnResources.cfnFunction.addPropertyOverride(
   'Environment.Variables.AUTH_USERPOOL_ID',
   userPoolId
 )

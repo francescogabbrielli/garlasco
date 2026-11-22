@@ -33,7 +33,7 @@ describe('DataService', () => {
   it('starts with no events and no pending load', () => {
     expect(service.loadEvents()).toEqual([]);
     expect(service.isLoadingEvents()).toBe(false);
-    expect(service.hasMore()).toBe(false);
+    expect(service.hasMoreEvents()).toBe(false);
   });
 
   it('stores selected people, date bounds, and the computed map filter', () => {
@@ -52,7 +52,7 @@ describe('DataService', () => {
   it('ignores load-more requests when no additional pages are available', () => {
     service.loadMoreEvents();
 
-    expect(service.hasMore()).toBe(false);
+    expect(service.hasMoreEvents()).toBe(false);
     expect(service.isLoadingEvents()).toBe(false);
     expect(service.loadEvents()).toEqual([]);
   });
@@ -63,6 +63,6 @@ describe('DataService', () => {
 
     expect(service.isLoadingEvents()).toBe(false);
     expect(service.loadEvents()).toEqual([]);
-    expect(service.hasMore()).toBe(false);
+    expect(service.hasMoreEvents()).toBe(false);
   });
 });

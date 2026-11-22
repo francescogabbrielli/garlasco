@@ -8,6 +8,7 @@ import { PREFERENCE_KEY_THEME, UserProfileService } from '../user-profile.servic
 import { HelpPopupComponent } from './help-popup/help-popup.component';
 import { ContactFormComponent } from './contact-form/contact-form.component';
 import { BotChatComponent } from './bot-chat/bot-chat.component';
+import { NotificationMenuComponent } from '../notifications/notification-menu.component';
 
 @Component({
   selector: 'app-main',
@@ -19,7 +20,8 @@ import { BotChatComponent } from './bot-chat/bot-chat.component';
     RouterOutlet,
     HelpPopupComponent,
     ContactFormComponent,
-    BotChatComponent
+    BotChatComponent,
+    NotificationMenuComponent
   ],
   templateUrl: './main.component.html',
   styleUrl: './main.component.css',

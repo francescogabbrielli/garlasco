@@ -7,7 +7,7 @@
     <div>
       <p class="heading-note">Persone, tempi e luoghi in un'unica cronologia.</p>
       <div class="context-controls">
-        @if (userService.user().editEnabled()) {
+        @if (isEditEnabled()) {
           <button 
             class="context-button" 
             type="button" 
@@ -21,7 +21,7 @@
           aria-label="Apri aiuto"
           title="Apri aiuto"
           (click)="mainComponent.help.set({page: 'dashboard/dashboard', title: 'Dashboard Ricerca'})">?</button>
-      </div>      
+      </div>
     </div>
   </header>
 
@@ -128,7 +128,7 @@
     <app-event-list 
       [items]="events()"
       [highlightedId]="hoveredEventId()"
-      [hasMore]="this.dataService.hasMore()"
+      [hasMore]="hasMoreEvents()"
       (eventHover)="hoveredEventId.set($event)"
       (eventClick)="openedEvent.set($event)"
       (scrolledToBottom)="onScrollBottom()"

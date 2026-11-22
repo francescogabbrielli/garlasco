@@ -1,6 +1,5 @@
 import { a } from '@aws-amplify/backend';
 import { EVENT_TYPES, PERSON_TYPES, REQUEST_STATUS } from './enums';
-import { createBotEventFn } from '../functions/create-bot-event/resource';
 
 export const Coordinates = a.customType({
   latitude: a.float().required(),
@@ -182,4 +181,31 @@ export const PublicationRequest = a.model({
   .authorization((allow) => [
     allow.owner().to(['read', 'create']),
     allow.group('Admin'),
+  ])
+
+export const AppNotification = a.model({
+  recipientId: a.string().required().authorization(allow => [
+    allow.ownerDefinedIn('recipientId').identityClaim('sub').to(['read'])
+  ]),
+  title: a.string().required().authorization(allow => [
+    allow.ownerDefinedIn('recipientId').identityClaim('sub').to(['read'])
+  ]),
+  message: a.string().required().authorization(allow => [
+    allow.ownerDefinedIn('recipientId').identityClaim('sub').to(['read'])
+  ]),
+  link: a.string().authorization(allow => [
+    allow.ownerDefinedIn('recipientId').identityClaim('sub').to(['read'])
+  ]),
+  createdOn: a.datetime().required().authorization(allow => [
+    allow.ownerDefinedIn('recipientId').identityClaim('sub').to(['read'])
+  ]),
+  readAt: a.datetime().authorization(allow => [
+    allow.ownerDefinedIn('recipientId').identityClaim('sub').to(['read', 'update'])
+  ])
+})
+  .authorization(allow => [
+    allow.ownerDefinedIn('recipientId').identityClaim('sub').to(['read', 'update'])
+  ])
+  .secondaryIndexes(index => [
+    index('recipientId').sortKeys(['createdOn']).name('byRecipient')
   ])

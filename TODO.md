@@ -1,14 +1,16 @@
 NEXT: 0.3.0
 -----------
-- implement notification system
+- implement notification system &check;
+- notify user after import & show latest import results
 - hypothesis publication
 - define retention policy (ttl) for conversation data
 - define AI rate limits
+- better management of user disconnected
 
 TODO: 0.2.3
 -----------
 - bugfix:
-    - DB tools: interface misalignment with backend + required env vars ...
+    - DB tools: interface misalignment with backend + required env vars &check;
     - bot chat: first command is ignored (session corrupted?) &check;
     - avoid splash for import jobs (will use notifications) &check;
     - save person issue &check;

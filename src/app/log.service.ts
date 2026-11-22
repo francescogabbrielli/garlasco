@@ -129,10 +129,10 @@ export class LogService {
       })
 
       if (errors?.length) {
-        console.warn('Unable to report application error to CloudWatch.', errors)
+        console.warn('Unable to report application error.', errors)
       }
     } catch (reportingError: unknown) {
-      console.warn('Unable to report application error to CloudWatch.', reportingError)
+      console.warn('Unable to report application error.', reportingError)
     }
   }
 }

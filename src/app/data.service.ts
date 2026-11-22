@@ -47,7 +47,7 @@ export class DataService {
 
   // Stato esposto alla UI
   readonly isLoadingEvents = signal<boolean>(false)
-  readonly hasMore = signal<boolean>(false)
+  readonly hasMoreEvents = signal<boolean>(false)
 
   private accumulatedEvents: Event[] = []
   private personTokens: Record<string, string | null> = {}
@@ -97,14 +97,14 @@ export class DataService {
         // Ogni volta che i filtri cambiano, AZZERIAMO la memoria per ripartire da capo
         this.accumulatedEvents = [];
         this.personTokens = {};
-        this.hasMore.set(false);
+        this.hasMoreEvents.set(false);
       }),
       switchMap(filter => merge(
         of(false),
         this.loadMoreEventsSubject.pipe(map(() => true))
       ).pipe(
         exhaustMap(isLoadMore => {
-          if (isLoadMore && !this.hasMore()) return of(this.accumulatedEvents)
+          if (isLoadMore && !this.hasMoreEvents()) return of(this.accumulatedEvents)
 
           return this.fetchPage(filter, isLoadMore).pipe(
             finalize(() => this.isLoadingEvents.set(false))
@@ -118,7 +118,7 @@ export class DataService {
   /** Setting new filters triggers automatic reloading of data gathered throught getEvents */
   setEventFilters(personIds: string[], from:Date, to:Date, viewportDisc:Coordinates | null):void {
     this.isLoadingEvents.set(true)
-    this.hasMore.set(false)
+    this.hasMoreEvents.set(false)
     const newFilter = { 
       personIds: personIds,
       dateFrom: from.toISOString(), 
@@ -130,7 +130,7 @@ export class DataService {
 
   /** Trigger loading the next page for getEvents if is available. */
   loadMoreEvents() {
-    if (!this.hasMore() || this.isLoadingEvents()) return
+    if (!this.hasMoreEvents() || this.isLoadingEvents()) return
     this.isLoadingEvents.set(true)
     this.loadMoreEventsSubject.next()
   }
@@ -196,7 +196,7 @@ export class DataService {
 
         // 5. Controlliamo se c'è ancora almeno una persona con pagine da leggere
         const moreDataAvailable = Object.values(this.personTokens).some(token => token !== null)
-        this.hasMore.set(moreDataAvailable)
+        this.hasMoreEvents.set(moreDataAvailable)
 
         // Restituiamo la lista completa accumulata fino ad ora
         return this.accumulatedEvents

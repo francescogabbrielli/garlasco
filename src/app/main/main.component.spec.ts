@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import { AuthenticatorService } from '@aws-amplify/ui-angular';
 import { DataService } from '../data.service';
 import { PREFERENCE_KEY_THEME, UserData, UserProfileService } from '../user-profile.service';
+import { NotificationService } from '../notifications/notification.service';
 import { MainComponent } from './main.component';
 
 describe('MainComponent', () => {
@@ -41,6 +42,16 @@ describe('MainComponent', () => {
         provideRouter([]),
         { provide: AuthenticatorService, useValue: { signOut } },
         { provide: DataService, useValue: { getTableCount: vi.fn().mockResolvedValue(0) } },
+        {
+          provide: NotificationService,
+          useValue: {
+            notifications: signal([]),
+            recentNotifications: signal([]),
+            unreadCount: signal(0),
+            isLoading: signal(false),
+            error: signal('')
+          }
+        },
         {
           provide: UserProfileService,
           useValue: {

@@ -54,7 +54,15 @@ export const routes: Routes = [
 					import('./analysis/analysis.component').then(
 						({ AnalysisComponent }) => AnalysisComponent
 					)
-			},			
+			},
+			{
+				path: 'notifications',
+				canActivate: [memberAccessGuard],
+				loadComponent: () =>
+					import('./notifications/notifications-page.component').then(
+						({ NotificationsPageComponent }) => NotificationsPageComponent
+					)
+			},
 			{
 				path: 'admin',
 				canActivate: [adminAccessGuard],

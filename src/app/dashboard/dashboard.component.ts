@@ -16,6 +16,7 @@ import { UserProfileService, PREFERENCE_KEY_DASHBOARD_FILTERS } from '../user-pr
 import { MainComponent } from '../main/main.component';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { PersonCaseEvent } from '../forms/case-mask/case-mask.component';
+import { LogService } from '../log.service';
 
 const client = generateClient<Schema>()
 
@@ -41,15 +42,17 @@ type Filter = {
 export class DashboardComponent implements OnInit {
 
   private readonly PEOPLE_SORTER = (a: Person, b: Person) => a.surname.localeCompare(b.surname) || a.name.localeCompare(b.name)
+  
+  private readonly logService = inject(LogService)
+  private readonly dataService = inject(DataService)
+  private readonly userService = inject(UserProfileService)
 
-  protected dataService = inject(DataService)
-  protected geoService = inject(GeoService)
-  protected userService = inject(UserProfileService)
-
-  protected mainComponent = inject(MainComponent)
+  readonly mainComponent = inject(MainComponent)
 
   readonly MAX_DATE = new Date()
   readonly MIN_DATE = new Date(2006, 1, 1)
+
+  readonly isEditEnabled = computed(this.userService.user().editEnabled)
 
   // L'unico accumulatore locale per Mappa + Lista
   events = signal<Event[]>([])
@@ -87,6 +90,8 @@ export class DashboardComponent implements OnInit {
   hoveredEventId = signal<string | null>(null)
   openedEvent = signal<Event | null>(null)
 
+  hasMoreEvents = computed(this.dataService.hasMoreEvents)
+
   openEventById(id: string): void {
     const event = this.events().find(e => e.id === id)
     if (event) this.openedEvent.set(event)
@@ -100,7 +105,8 @@ export class DashboardComponent implements OnInit {
     try {
       const peps = await this.dataService.loadPersons()
       this.people.set(peps.sort(this.PEOPLE_SORTER) ?? [])
-    } catch {
+    } catch (e) {
+      this.logService.report(e)
       this.peopleError.set('Impossibile caricare le persone.')
     } finally {
       this.peopleLoading.set(false)
@@ -205,7 +211,7 @@ export class DashboardComponent implements OnInit {
    * Richiamata quando l'utente arriva in fondo alla lista di dettaglio
    */
   onScrollBottom(): void {
-    if (this.dataService.isLoadingEvents() || !this.dataService.hasMore()) return
+    if (this.dataService.isLoadingEvents() || !this.dataService.hasMoreEvents()) return
     this.dataService.loadMoreEvents()
   }
 

@@ -1,0 +1,60 @@
+<div class="notification-menu">
+  <button
+    type="button"
+    class="notification-toggle"
+    aria-label="Notifiche"
+    title="Notifiche"
+    aria-controls="notification-dropdown"
+    [attr.aria-expanded]="isOpen()"
+    (click)="toggle()"
+  >
+    <span aria-hidden="true">🔔</span>
+    @if (notifications.unreadCount()) {
+      <span class="notification-badge" aria-label="{{ notifications.unreadCount() }} non lette">
+        {{ notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount() }}
+      </span>
+    }
+  </button>
+
+  @if (isOpen()) {
+    <section id="notification-dropdown" class="notification-dropdown" aria-label="Notifiche">
+      <header class="notification-header">
+        <strong>Notifiche</strong>
+        @if (notifications.unreadCount()) {
+          <button type="button" class="text-button" (click)="notifications.markAllAsRead()">
+            Segna tutte come lette
+          </button>
+        }
+      </header>
+
+      @if (notifications.error()) {
+        <p class="notification-state error" role="alert">{{ notifications.error() }}</p>
+      } @else if (notifications.isLoading()) {
+        <p class="notification-state">Caricamento notifiche...</p>
+      } @else if (!notifications.notifications().length) {
+        <p class="notification-state">Nessuna notifica.</p>
+      } @else {
+        <div class="notification-list">
+          @for (notification of notifications.recentNotifications(); track notification.id) {
+            <a
+              class="notification-item"
+              [class.unread]="!notification.readAt"
+              [routerLink]="notification.link || '/notifications'"
+              (click)="openNotification(notification)"
+            >
+              <span class="notification-title">{{ notification.title }}</span>
+              <span class="notification-message">{{ notification.message }}</span>
+              <time [attr.datetime]="notification.createdOn">
+                {{ notification.createdOn | date:'short' }}
+              </time>
+            </a>
+          }
+        </div>
+      }
+
+      <a class="all-notifications" routerLink="/notifications" (click)="close()">
+        Vedi tutte
+      </a>
+    </section>
+  }
+</div>

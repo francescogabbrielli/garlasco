@@ -1,0 +1,131 @@
+.notification-menu {
+  position: relative;
+}
+
+.notification-toggle {
+  position: relative;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.15rem;
+}
+
+.notification-toggle:hover,
+.notification-toggle[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.notification-badge {
+  position: absolute;
+  top: -0.15rem;
+  right: -0.3rem;
+  min-width: 1rem;
+  padding: 0.1rem 0.25rem;
+  border-radius: 1rem;
+  background: var(--danger);
+  color: white;
+  font-size: 0.65rem;
+  line-height: 1;
+}
+
+.notification-dropdown {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 999;
+  width: min(24rem, calc(100vw - 2rem));
+  max-height: min(32rem, calc(100vh - 5rem));
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 0.75rem 2rem rgba(34, 31, 43, 0.16);
+}
+
+.notification-header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.notification-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.notification-item {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  text-wrap: wrap;
+}
+
+.notification-item:hover,
+.notification-item.unread {
+  background: var(--hover);
+}
+
+.notification-title {
+  font-weight: 600;
+}
+
+.notification-message {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.notification-item time {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.notification-state {
+  margin: 0;
+  padding: 1rem 0.75rem;
+  color: var(--text-muted);
+}
+
+.notification-state.error {
+  color: var(--danger);
+}
+
+.text-button,
+.all-notifications {
+  display: block;
+  padding: 0.65rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+}
+
+.text-button {
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+.all-notifications {
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.text-button:hover,
+.all-notifications:hover {
+  text-decoration: underline;
+}

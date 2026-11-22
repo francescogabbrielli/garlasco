@@ -18,6 +18,8 @@ import { updateUserGroupsFn } from '../functions/update-user-groups/resource';
 import { reportClientErrorFn } from '../functions/report-client-error/resource';
 import { createBotEventFn } from '../functions/create-bot-event/resource';
 import { searchEventsByPersonFn } from '../functions/search-events-by-person/resource';
+import { sendNotificationFn } from '../functions/send-notification/resource';
+import { AppNotification } from './models';
 
 const BotEventCreated = a.customType({
   id: a.id().required(),
@@ -25,6 +27,22 @@ const BotEventCreated = a.customType({
   name: a.string().required(),
   linkedPeople: a.integer().required()
 })
+
+const NotificationDispatchResult = a.customType({
+  sent: a.integer().required()
+})
+
+const sendAppNotification = a.mutation()
+  .arguments({
+    recipientId: a.string(),
+    sendToAll: a.boolean().required(),
+    title: a.string().required(),
+    message: a.string().required(),
+    link: a.string()
+  })
+  .returns(a.ref('NotificationDispatchResult'))
+  .handler(a.handler.function(sendNotificationFn))
+  .authorization(allow => allow.authenticated())
 
 const createBotEvent = a.query()
   .arguments({
@@ -181,9 +199,12 @@ const schema = a.schema({
   HypothesisPublishedPerson,
   PublicationRequest,
   RequestStatus,
+  AppNotification,
 
   getTableCount,
 
+  NotificationDispatchResult,
+  sendAppNotification,
   reportClientError,
   BotEventCreated,
   createBotEvent,
@@ -217,7 +238,8 @@ const schema = a.schema({
   detective
 }).authorization(allow => [
   allow.resource(createBotEventFn).to(['query', 'mutate']),
-  allow.resource(searchEventsByPersonFn).to(['query'])
+  allow.resource(searchEventsByPersonFn).to(['query']),
+  allow.resource(sendNotificationFn).to(['mutate'])
 ]);
 
 export type Schema = ClientSchema<typeof schema>;

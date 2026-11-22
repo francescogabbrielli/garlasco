@@ -39,6 +39,7 @@
     }
     <span class="toolbar-separator" role="separator" aria-orientation="vertical"></span>
     @if (user().isMember()) {
+      <app-notification-menu />
       <button type="button"
         class="context-button"
         [class.active]="botChatOpened()"

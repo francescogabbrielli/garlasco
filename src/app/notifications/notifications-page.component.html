@@ -1,0 +1,44 @@
+<section class="notifications-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Area personale</p>
+      <h1>Notifiche</h1>
+    </div>
+    @if (notifications.unreadCount()) {
+      <button type="button" class="mark-all-button" (click)="notifications.markAllAsRead()">
+        Segna tutte come lette
+      </button>
+    }
+  </header>
+
+  @if (notifications.error()) {
+    <p class="state error" role="alert">{{ notifications.error() }}</p>
+  } @else if (notifications.isLoading()) {
+    <p class="state">Caricamento notifiche...</p>
+  } @else if (!notifications.notifications().length) {
+    <p class="state">Non hai notifiche.</p>
+  } @else {
+    <div class="notification-list">
+      @for (notification of notifications.notifications(); track notification.id) {
+        <article class="notification" [class.unread]="!notification.readAt">
+          <div class="notification-content">
+            <h2>{{ notification.title }}</h2>
+            <p>{{ notification.message }}</p>
+            <time [attr.datetime]="notification.createdOn">
+              {{ notification.createdOn | date:'medium' }}
+            </time>
+          </div>
+          @if (notification.link) {
+            <a [routerLink]="notification.link" (click)="openNotification(notification)">
+              Apri
+            </a>
+          } @else if (!notification.readAt) {
+            <button type="button" class="text-button" (click)="openNotification(notification)">
+              Segna come letta
+            </button>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>
