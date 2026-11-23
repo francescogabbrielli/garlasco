@@ -1,8 +1,9 @@
-NEXT: 0.3.0
+TODO: 0.3.0
 -----------
 - implement notification system &check;
-- notify user after import & show latest import results
+- notify user after import & always show latest import results &check;
 - hypothesis publication
+- review routes for admin ...
 - define retention policy (ttl) for conversation data
 - define AI rate limits
 - better management of user disconnected
@@ -114,9 +115,9 @@ TODO: 0.1.0
     - review routes &check;
 - Backend:
     - create sendMail and trigger functions &check;
-    - improve AI generation (give DB access) &cross; (maybe next)
+    - improve AI generation (give DB access) &cross;
     - improve resource: add sources and related events to Event &check;
-    - log changes and send by mail &cross; (maybe next)
+    - log changes and send by mail/notification &cross;
 - add chat with AI bots &check;
 
 

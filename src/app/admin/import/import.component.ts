@@ -78,6 +78,7 @@ export class ImportComponent {
       if (summary.failed === 0 && summary.skipped === 0) clearInput();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+      alert(`Importazione ${label} non riuscita: ${message}`);
       this.logService.report(`Importazione ${label} non riuscita: ${message}`);
     } finally {
       this.isWorking.set(false);

@@ -157,10 +157,6 @@ button.main-link {
     background: var(--hover);
 }
 
-.user-dropdown hr {
-    margin: 0.25rem 0;
-}
-
 .version {
     font-size: 0.8rem;
     font-family: Courier, monospace;

@@ -4,9 +4,10 @@ import { vi } from 'vitest';
 
 import { NOTIFICATION_CLIENT, NotificationService, type AppNotification } from './notification.service';
 import { UserData, UserProfileService } from '../user-profile.service';
+import { LogService } from '../log.service';
 
 describe('NotificationService', () => {
-  const signedInUser = signal(new UserData({ sub: 'user-123' }, ['Member']));
+  const signedInUser = signal(new UserData({ sub: 'user-123' }, ['Admin']));
   const olderNotification = {
     id: 'older',
     recipientId: 'user-123',
@@ -27,10 +28,11 @@ describe('NotificationService', () => {
   let observeQuery: ReturnType<typeof vi.fn>;
   let update: ReturnType<typeof vi.fn>;
   let unsubscribe: ReturnType<typeof vi.fn>;
+  let sendAppNotification: ReturnType<typeof vi.fn>;
   let service: NotificationService;
 
   beforeEach(() => {
-    signedInUser.set(new UserData({ sub: 'user-123' }, ['Member']));
+    signedInUser.set(new UserData({ sub: 'user-123' }, ['Admin']));
     unsubscribe = vi.fn();
     observeQuery = vi.fn(() => ({
       subscribe: (observer: { next: (value: { items: AppNotification[] }) => void }) => {
@@ -38,13 +40,21 @@ describe('NotificationService', () => {
         return { unsubscribe };
       }
     }));
+    sendAppNotification = vi.fn().mockResolvedValue({ data: { id: 'new' } });
     update = vi.fn().mockResolvedValue({ data: { id: 'older' } });
 
     TestBed.configureTestingModule({
       providers: [
         NotificationService,
-        { provide: NOTIFICATION_CLIENT, useValue: { models: { AppNotification: { observeQuery, update } } } },
-        { provide: UserProfileService, useValue: { user: signedInUser } }
+        {
+          provide: NOTIFICATION_CLIENT,
+          useValue: {
+            models: { AppNotification: { observeQuery, update } },
+            mutations: { sendAppNotification }
+          }
+        },
+        { provide: UserProfileService, useValue: { user: signedInUser } },
+        { provide: LogService, useValue: { report: vi.fn() } }
       ]
     });
 
@@ -65,6 +75,19 @@ describe('NotificationService', () => {
     expect(update).toHaveBeenCalledWith({
       id: 'older',
       readAt: expect.any(String)
+    });
+  });
+
+  it('should create a new notification', async () => {
+
+    await service.notify('New notification', 'A message', 'https://example.com');
+
+    expect(sendAppNotification).toHaveBeenCalledWith({
+      recipientId: 'user-123',
+      sendToAll: false,
+      title: 'New notification',
+      message: 'A message',
+      link: 'https://example.com'
     });
   });
 });

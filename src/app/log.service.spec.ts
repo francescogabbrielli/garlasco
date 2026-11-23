@@ -15,7 +15,11 @@ describe('LogService', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     reportClientError.mockReset().mockResolvedValue({ data: true });
-    vi.spyOn(globalThis.crypto.subtle, 'digest').mockResolvedValue(new ArrayBuffer(32));
+    vi.stubGlobal('crypto', {
+      subtle: {
+        digest: vi.fn().mockResolvedValue(new ArrayBuffer(32))
+      }
+    });
     TestBed.configureTestingModule({
       providers: [{
         provide: CLIENT_ERROR_CLIENT,

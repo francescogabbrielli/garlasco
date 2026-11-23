@@ -15,11 +15,11 @@ export class HomeComponent {
   constructor() {
     effect(() => {
       const user =this.userService.user()
-      if (!user.getId()) return;
+      if (!user.getId()) return
       if (user.isMember()) {
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/dashboard'])
       } else {
-        this.router.navigate(['/welcome']);
+        this.router.navigate(['/welcome'])
       }
     })
   }

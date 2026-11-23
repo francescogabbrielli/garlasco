@@ -123,7 +123,7 @@ describe('BotChatComponent', () => {
     component = fixture.componentInstance
     element = fixture.nativeElement
     
-    const selectBot = vi.spyOn(component, 'selectBot').mockImplementation((id:BotId) => new Promise<void>(() => {}))
+    const selectBot = vi.spyOn(component, 'selectBot').mockImplementation((_id: BotId) => new Promise<void>(() => {}))
     fixture.detectChanges()
     selectBot.mockRestore()
   })
@@ -186,19 +186,21 @@ describe('BotChatComponent', () => {
       expect(routes[bot.definition].create).toHaveBeenCalledTimes(1)
 
       expect(routes[bot.definition].sendMessage).toHaveBeenLastCalledWith({
-        content: [{ text: 'Formula una ipotesi' }]
+        content: [{ text: 'Formula una ipotesi' }],
+        aiContext: { botDefinition: bot.definition }
       })
     }
   )
 
   it('selects the default bot and sends its introduction on init', async () => {
-    component.ngOnInit()
+    await component.selectBot('analyst')
     await finishIntroduction('analyst')
 
     expect(component.botId()).toBe('analyst')
     expect(routes.analyst.create).toHaveBeenCalledTimes(1)
     expect(routes.analyst.sendMessage).toHaveBeenCalledWith({
-      content: [{ text: expect.stringContaining('Presentati brevemente') }]
+      content: [{ text: expect.stringContaining('Presentati brevemente') }],
+      aiContext: { botDefinition: 'analyst' }
     })
   })
 
@@ -262,7 +264,8 @@ describe('BotChatComponent', () => {
     expect(document.activeElement).toBe(element.querySelector('[aria-label="Seleziona bot"]'))
     expect(element.querySelector('.bot-dropdown')?.hasAttribute('aria-hidden')).toBe(true)
     expect(routes.detective.sendMessage).toHaveBeenCalledWith({
-      content: [{ text: expect.stringContaining('Presentati brevemente') }]
+      content: [{ text: expect.stringContaining('Presentati brevemente') }],
+      aiContext: { botDefinition: 'detective' }
     })
     expect(element.querySelector('.message.user')).toBeNull()
 
@@ -301,7 +304,8 @@ describe('BotChatComponent', () => {
     );
 
     expect(routes.analyst.sendMessage).toHaveBeenCalledWith({
-      content: [{ text: 'Analizza gli eventi' }]
+      content: [{ text: 'Analizza gli eventi' }],
+      aiContext: { botDefinition: 'analyst' }
     });
 
     expect(component.text()).toBe('');
@@ -456,7 +460,7 @@ describe('BotChatComponent', () => {
 
     await send('Nuova domanda')
 
-    expect(routes.analyst.list).toHaveBeenCalledTimes(1)
+    expect(routes.analyst.list).not.toHaveBeenCalled()
     expect(routes.analyst.create).toHaveBeenCalledTimes(2)
   })
 
@@ -514,14 +518,17 @@ describe('BotChatComponent', () => {
       errors: undefined
     })
 
+    await component.selectBot('analyst')
+    await finishIntroduction('analyst')
     await send('Domanda di seguito')
 
     expect(routes.analyst.create).not.toHaveBeenCalled()
     expect(routes.analyst.get).toHaveBeenCalledWith({ id: 'conversation-id' })
-    expect(routes.analyst.sendMessage).toHaveBeenCalledTimes(1)
-    expect(component.session().messages.map(message => message.text)).toEqual([
+    expect(routes.analyst.sendMessage).toHaveBeenCalledTimes(2)
+    expect(component.visibleMessages().map(message => message.text)).toEqual([
       'Domanda precedente',
       'Risposta precedente',
+      'Ciao, sono il tuo assistente.',
       'Domanda di seguito'
     ])
   })

@@ -1,4 +1,4 @@
-import { Component, computed, HostListener, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, OnDestroy, signal, effect, untracked } from '@angular/core';
 import { DataService } from '../data.service';
 import { EscapeStack } from '../escape-stack.service';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -9,6 +9,11 @@ import { HelpPopupComponent } from './help-popup/help-popup.component';
 import { ContactFormComponent } from './contact-form/contact-form.component';
 import { BotChatComponent } from './bot-chat/bot-chat.component';
 import { NotificationMenuComponent } from '../notifications/notification-menu.component';
+
+const DEFAULT_EXCLUDE_OVERLAYS = {
+  notifications: false,
+  user: false
+}
 
 @Component({
   selector: 'app-main',
@@ -28,6 +33,7 @@ import { NotificationMenuComponent } from '../notifications/notification-menu.co
 })
 export class MainComponent implements OnDestroy {
 
+
   private readonly escapeStack = inject(EscapeStack)
   private readonly dataService = inject(DataService)
 
@@ -41,6 +47,7 @@ export class MainComponent implements OnDestroy {
   userProfile = inject(UserProfileService)
 
   isAboutDialogOpen = signal(false)
+  isNotificationsMenuOpen = signal(false)
   isUserMenuOpen = signal(false)
   isAdminVisible = false
 
@@ -60,6 +67,12 @@ export class MainComponent implements OnDestroy {
   constructor() {
     this.applyTheme(this.isDarkTheme())
     this.systemThemeQuery.addEventListener('change', this.onSystemThemeChange)
+
+    effect(() => {
+      if (this.isNotificationsMenuOpen()) {
+        this.closeOverlays({...DEFAULT_EXCLUDE_OVERLAYS, notifications: true})
+      }
+    })
   }
 
   ngOnDestroy(): void {
@@ -85,10 +98,12 @@ export class MainComponent implements OnDestroy {
   }  
 
   toggleEdit(): void {
+    this.closeOverlays()
     this.userProfile.setEditEnabled(!this.userProfile.user().editEnabled())
   }
 
   toggleUserMenu(): void {
+    this.closeOverlays({...DEFAULT_EXCLUDE_OVERLAYS, user: true})
     this.isUserMenuOpen.update(val => !val)
   }
 
@@ -113,6 +128,7 @@ export class MainComponent implements OnDestroy {
   logout(force = false): void {
     if (force || confirm('Sei sicuro di voler uscire? Tutte le operazioni non salvate andranno perse.')) {
       this.isUserMenuOpen.set(false)
+      this.isNotificationsMenuOpen.set(false)
       this.userProfile.logOut()
       this.authenticator.signOut()
     }
@@ -120,11 +136,13 @@ export class MainComponent implements OnDestroy {
 
   openContactForm(): void {
     this.isUserMenuOpen.set(false)
+    this.isNotificationsMenuOpen.set(false)
     this.contacts.set(true)
   }
 
   openAboutDialog(): void {
     this.isUserMenuOpen.set(false)
+    this.isNotificationsMenuOpen.set(false)
     this.isAboutDialogOpen.set(true)
   }
 
@@ -146,9 +164,23 @@ export class MainComponent implements OnDestroy {
     if (this.escapeStack.isEmpty()) {
       this.closeAboutDialog()
       this.isUserMenuOpen.set(false)
+      this.isNotificationsMenuOpen.set(false)
     } else {
       this.botChatOpened.set(false)
     }
+  }
+
+  toggleBotChat(e:Event) {
+    this.closeOverlays()
+    this.botChatOpened.update(status => !status)
+  }
+
+  closeOverlays(exclude = DEFAULT_EXCLUDE_OVERLAYS): void {
+    this.isAboutDialogOpen.set(false)
+    if (!exclude.notifications)
+      this.isNotificationsMenuOpen.set(false)
+    if (!exclude.user)
+      this.isUserMenuOpen.set(false)
   }
 
 }

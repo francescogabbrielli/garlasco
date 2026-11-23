@@ -82,7 +82,7 @@ export class PersonDialogComponent implements OnInit, OnDestroy {
         name: name!.trim(),
         surname: surname!.trim(),
         type: type!,
-        profession: profession?.trim() || this.edited()?.profession ? null : undefined,
+        profession: profession?.trim() || this.edited()?.profession || undefined,
         initials: initials?.trim() || `${name.trim()[0] ? name.trim()[0] : ''}${surname.trim().substring(0, 1)}${surname.trim().substring(1, 3).toLowerCase() + '.'}`,
       })
       await this.splash.show(`Persona ${this.edited() ? 'modificata' : 'creata'} con successo!`)

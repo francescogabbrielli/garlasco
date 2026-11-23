@@ -2,10 +2,11 @@
     <h2>Importazione JSON</h2>
     <hr>
     <div class="seed-container">
-        @if (progress().active) {
+        @if (progress().kind) {
             <section class="import-panel import-progress" aria-live="polite">
-                <h3>Importazione in corso</h3>
+                <h3>{{ progress().active ? "Importazione in corso" : "Ultima importazione"}} ({{ progress().kind }})</h3>
                 <progress [value]="progress().processed" [max]="progress().total || 1"></progress>
+                <p>Data inizio: {{ progress().startDate | date:'short' }}</p>
                 <p>
                     {{ progress().processed }} / {{ progress().total }} record elaborati
                     ({{ progress().imported }} importati, {{ progress().skipped }} ignorati,

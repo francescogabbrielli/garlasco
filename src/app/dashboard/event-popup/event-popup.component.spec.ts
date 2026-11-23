@@ -5,6 +5,7 @@ import { DataService } from '../../data.service';
 
 import { EventPopupComponent } from './event-popup.component';
 import { UserData, UserProfileService } from '../../user-profile.service';
+import { GoogleMapsLoaderService } from '../../google-maps-loader.service';
 
 vi.mock('aws-amplify/data', () => ({
   generateClient: () => ({
@@ -54,6 +55,10 @@ describe('EventPopupComponent', () => {
       imports: [EventPopupComponent],
       providers: [
         { provide: MainComponent, useValue: { isLoading: signal(false) } },
+        {
+          provide: GoogleMapsLoaderService,
+          useValue: { load: vi.fn().mockResolvedValue(undefined), colorScheme: () => undefined }
+        },
         {
           provide: DataService,
           useValue: {

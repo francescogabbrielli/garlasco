@@ -1,7 +1,7 @@
 <div class="notification-menu">
   <button
     type="button"
-    class="notification-toggle"
+    class="context-button"
     aria-label="Notifiche"
     title="Notifiche"
     aria-controls="notification-dropdown"
@@ -26,6 +26,7 @@
           </button>
         }
       </header>
+      <hr role="separator">
 
       @if (notifications.error()) {
         <p class="notification-state error" role="alert">{{ notifications.error() }}</p>
@@ -45,13 +46,14 @@
               <span class="notification-title">{{ notification.title }}</span>
               <span class="notification-message">{{ notification.message }}</span>
               <time [attr.datetime]="notification.createdOn">
-                {{ notification.createdOn | date:'short' }}
+                {{ notification.createdOn | date: 'short':'':'it-IT' }}
               </time>
             </a>
           }
         </div>
       }
 
+      <hr role="separator">
       <a class="all-notifications" routerLink="/notifications" (click)="close()">
         Vedi tutte
       </a>

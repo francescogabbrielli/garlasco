@@ -262,7 +262,7 @@ export class BotChatComponent implements OnDestroy {
   private createSession(): BotSession {
     return {
       messages: [],
-      busy: true,
+      busy: false,
       error: '',
       restored: false
     }

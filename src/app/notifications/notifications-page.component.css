@@ -53,7 +53,7 @@
 }
 
 .notification.unread {
-  border-left: 4px solid var(--accent);
+  border-left: 4px solid var(--highlight);
 }
 
 .notification-content h2 {

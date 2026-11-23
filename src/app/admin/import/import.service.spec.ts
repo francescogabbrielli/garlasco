@@ -4,6 +4,7 @@ import { Client } from 'aws-amplify/data';
 import type { Schema } from '../../../../amplify/data/resource';
 import { GeoService } from '../../geo.service';
 import { UserProfileService } from '../../user-profile.service';
+import { NotificationService } from '../../notifications/notification.service';
 import { IMPORT_CLIENT, ImportService } from './import.service';
 
 describe('ImportService', () => {
@@ -47,7 +48,8 @@ describe('ImportService', () => {
         ImportService,
         { provide: IMPORT_CLIENT, useValue: client },
         { provide: UserProfileService, useValue: { logIn } },
-        { provide: GeoService, useValue: { computeGeoHash } }
+        { provide: GeoService, useValue: { computeGeoHash } },
+        { provide: NotificationService, useValue: { notify: vi.fn() } }
       ]
     });
   });
