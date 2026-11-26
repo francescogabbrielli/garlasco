@@ -32,9 +32,11 @@
         <button
           class="admin-nav-item"
           type="button"
-          [class.active]="activeSection() === section.id"
-          [attr.aria-current]="activeSection() === section.id ? 'page' : null"
-          (click)="selectSection(section.id)">
+          routerLinkActive="active"
+          [routerLink]="['/admin', section.id]"
+          #rla="routerLinkActive"
+          [attr.aria-current]="rla.isActive ? 'page' : null"
+          (click)="onClick()">
           <span class="admin-nav-icon" aria-hidden="true">{{ section.icon }}</span>
           <span class="admin-nav-label">{{ section.label }}</span>
         </button>
@@ -46,13 +48,7 @@
     }
 
     <section class="admin-content">
-      @if (activeSection() === 'users') {
-        <app-users></app-users>
-      }
-      @else if (activeSection() === 'data') {
-        <app-import [(isWorking)]="isWorking"></app-import>
-        <app-export [(isWorking)]="isWorking"></app-export>
-      }
+      <router-outlet></router-outlet>
     </section>
   </div>
 </main>

@@ -1,19 +1,24 @@
-import { Component, inject, signal } from '@angular/core';
-import { ImportComponent } from './import/import.component';
-import { ExportComponent } from './export/export.component';
+import { Component, computed, inject, signal } from '@angular/core';
 import { UsersComponent } from './users/users.component';
 import { MainComponent } from '../main/main.component';
+import { RouterOutlet, RouterLink, RouterLinkActive, Router, ActivatedRoute } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 
-type AdminSection = 'users' | 'data'
+type AdminSection = 'data' | 'users'
 
 @Component({
   selector: 'app-admin',
-  standalone: true,
-  imports: [ImportComponent, ExportComponent, UsersComponent],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+  ],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.css',
 })
 export class AdminComponent {
+
+  private readonly route = inject(ActivatedRoute)
 
   mainComponent = inject(MainComponent)
 
@@ -22,12 +27,12 @@ export class AdminComponent {
     { id: 'users', label: 'Utenti', icon: '👤' },
   ]
 
-  activeSection = signal<AdminSection>('data')
   menuOpen = signal(false)
-  isWorking = signal(false)
 
-  selectSection(section: AdminSection): void {
-    this.activeSection.set(section)
+  currentUrl = signal(this.route.firstChild)
+
+  onClick() {
+    this.currentUrl.set(this.route.firstChild)
     this.menuOpen.set(false)
   }
 

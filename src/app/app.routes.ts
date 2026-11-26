@@ -70,6 +70,38 @@ export const routes: Routes = [
 					import('./admin/admin.component').then(
 						({ AdminComponent }) => AdminComponent,
 					),
+				children: [
+					{
+						path: '',
+						redirectTo: 'data',
+						pathMatch: 'full'
+					},
+					{
+						path: 'data',
+						loadComponent: () =>
+							import('./admin/import-export.component').then(
+								({ ImportExportComponent }) => ImportExportComponent
+							)
+					},
+					{
+						path: 'import/:type',
+						redirectTo: 'data/:type'
+					},
+					{
+						path: 'data/:type',
+						loadComponent: () =>
+							import('./admin/import-export.component').then(
+								({ ImportExportComponent }) => ImportExportComponent
+							)
+					},
+					{
+						path: 'users',
+						loadComponent: () =>
+							import('./admin/users/users.component').then(
+								({ UsersComponent }) => UsersComponent
+							)
+					}
+				]
 			},
 		],
 	},

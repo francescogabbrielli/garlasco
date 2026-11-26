@@ -50,7 +50,8 @@
 .notification-item {
   display: grid;
   gap: 0.2rem;
-  padding: 0.75rem;
+  padding: 0 0.75rem;
+  margin: 2px;
   border-radius: 6px;
   color: var(--text);
   text-wrap: wrap;
