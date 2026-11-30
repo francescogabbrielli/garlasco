@@ -4,7 +4,7 @@ TODO: 0.3.0
 - notify user after import & always show latest import results &check;
 - hypothesis publication
 - review routes for admin/notifications &check;
-- define retention policy (ttl) for conversation data
+- define retention policy (ttl) for conversation data &check;
 - define AI rate limits
 - better management of user disconnected
 

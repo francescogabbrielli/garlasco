@@ -16,6 +16,7 @@ import { reportClientErrorFn } from './functions/report-client-error/resource';
 import { createBotEventFn } from './functions/create-bot-event/resource';
 import { searchEventsByPersonFn } from './functions/search-events-by-person/resource';
 import { sendNotificationFn } from './functions/send-notification/resource';
+import { configureConversationRetention } from './data/conversation-retention';
 
 const backend = defineBackend({
   
@@ -36,6 +37,8 @@ const backend = defineBackend({
   sendNotificationFn,
   
 })
+
+configureConversationRetention(backend.data);
 
 backend.generateEventFn.resources.lambda.addToRolePolicy(
   new PolicyStatement({
