@@ -24,7 +24,10 @@ function isTavilyCrawlResponse(value: unknown): value is TavilyCrawlResponse {
 
 export const handler = async (
   event:
-    { arguments: { query?: string; url?: string; maxDepth?: number, maxResults?: number } },
+    {
+      arguments: { query?: string; url?: string; maxDepth?: number, maxResults?: number };
+      identity?: { sub?: unknown };
+    },
   context: any
 ) => {
 
@@ -76,11 +79,16 @@ export const handler = async (
     }
 
     if (instructions) {
-      request.instructions = instructions
-      request.chunks_per_source = 3
+      request['instructions'] = instructions
+      request['chunks_per_source'] = 3
     }
 
-    const data = await requestTavily('crawl', request, context)
+    const data = await requestTavily(
+      'crawl',
+      request,
+      context,
+      typeof event.identity?.sub === 'string' ? event.identity.sub : undefined
+    )
 
     if (!isTavilyCrawlResponse(data)) {
       throw new BotServiceError({

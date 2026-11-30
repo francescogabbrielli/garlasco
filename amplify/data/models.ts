@@ -1,6 +1,15 @@
 import { a } from '@aws-amplify/backend';
 import { EVENT_TYPES, PERSON_TYPES, REQUEST_STATUS } from './enums';
 
+export const DailyAiUsage = a.model({
+  owner: a.string().required(),
+  date: a.string().required(),
+  credits: a.float().required(),
+})
+  .authorization(allow => [
+    allow.ownerDefinedIn('owner').identityClaim('sub').to(['read']),
+  ]);
+
 export const Coordinates = a.customType({
   latitude: a.float().required(),
   longitude: a.float().required(),

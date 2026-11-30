@@ -5,7 +5,7 @@ TODO: 0.3.0
 - hypothesis publication
 - review routes for admin/notifications &check;
 - define retention policy (ttl) for conversation data &check;
-- define AI rate limits
+- define AI rate limits &check;
 - better management of user disconnected
 
 TODO: 0.2.3

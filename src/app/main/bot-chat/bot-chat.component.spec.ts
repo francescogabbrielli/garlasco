@@ -94,8 +94,18 @@ describe('BotChatComponent', () => {
   let component: BotChatComponent
   let element: HTMLElement
   let routes: Record<BotId, ReturnType<typeof createRouteMock>>
-
+  let getDailyAiUsage: ReturnType<typeof vi.fn>
+  let addEstimatedBedrockOutputTokens: ReturnType<typeof vi.fn>
   beforeEach(async () => {
+    getDailyAiUsage = vi.fn().mockResolvedValue({
+      data: { credits: 0 },
+      errors: undefined
+    })
+    addEstimatedBedrockOutputTokens = vi.fn().mockResolvedValue({
+      data: true,
+      errors: undefined
+    })
+
     routes = {
       analyst: createRouteMock(),
       detective: createRouteMock()
@@ -106,13 +116,22 @@ describe('BotChatComponent', () => {
       providers: [
         {
           provide: CHAT_CLIENT,
-          useValue: { conversations: routes }
+          useValue: {
+            conversations: routes,
+            models: { DailyAiUsage: { get: getDailyAiUsage } },
+            mutations: {
+              addEstimatedBedrockOutputTokens
+            }
+          }
         },
         {
           provide: MainComponent,
           useValue: {
             help: signal(null),
-            isLoading: signal(false)
+            isLoading: signal(false),
+            userProfile: {
+              user: signal({ getId: () => 'u1' })
+            }
           }
         }
       ]
@@ -320,7 +339,35 @@ describe('BotChatComponent', () => {
 
     expect(element.querySelector('.message.user')?.textContent)
       .toContain('Analizza gli eventi');
+
+    expect(component.dailyAiUsage()).toBe(0)
+    expect(element.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow'))
+      .toBe('0')
   });
+
+  it('records estimated Bedrock output and refreshes combined credits', async () => {
+    getDailyAiUsage.mockResolvedValue({
+      data: { credits: 2.402 },
+      errors: undefined
+    })
+
+    await send()
+    routes.analyst.emit({
+      associatedUserMessageId: 'u1',
+      contentBlockIndex: 0,
+      contentBlockDeltaIndex: 0,
+      text: 'Risposta'
+    })
+    finish()
+
+    await vi.waitFor(() => expect(component.dailyAiUsage()).toBe(2.402))
+    expect(addEstimatedBedrockOutputTokens).toHaveBeenCalledWith({
+      estimatedTokens: 2
+    })
+    expect(getDailyAiUsage).toHaveBeenCalledWith({
+      id: `u1#${new Date().toISOString().slice(0, 10)}`
+    })
+  })
 
   it('does not allow a second send while the bot is responding', async () => {
     await send('Prima domanda');
@@ -646,6 +693,7 @@ describe('BotChatComponent', () => {
   });
 
   it('keeps receiving the response when the panel is closed', async () => {
+    vi.spyOn(component, 'selectBot').mockResolvedValue()
     component.opened.set(true);
     await send();
 

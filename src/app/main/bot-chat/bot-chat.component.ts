@@ -8,6 +8,8 @@ import { MainComponent } from '../main.component';
 import { CHAT_CLIENT } from './chat-client';
 import { EscapeStack } from '../../escape-stack.service';
 import { LogService } from '../../log.service';
+import { MAX_USER_AI_USAGE } from '../../app.constants';
+import { BotChatService } from './bot-chat.service';
 
 type BotId = (typeof bots)[number]['definition'];
 
@@ -52,6 +54,7 @@ export class BotChatComponent implements OnDestroy {
 
   private readonly client = inject(CHAT_CLIENT)
   private readonly logService = inject(LogService)
+  private readonly botChatService = inject(BotChatService)
   private readonly escapeStack = inject(EscapeStack)
 
   @ViewChild('messages') private messagesContainer?: ElementRef<HTMLDivElement>
@@ -63,6 +66,18 @@ export class BotChatComponent implements OnDestroy {
   readonly opened = model(false)
   readonly botId = signal<BotId>(bots ? bots[0].definition : '' as BotId)
   readonly text = signal('')
+  readonly maxUserAiUsage = MAX_USER_AI_USAGE
+  readonly dailyAiUsage = signal(0)
+  readonly dailyAiUsageError = signal(false)
+  readonly dailyAiUsageProgress = computed(() =>
+    Math.min(this.dailyAiUsage(), this.maxUserAiUsage)
+  )
+  readonly dailyAiUsageDisplay = computed(() =>
+    Number(this.dailyAiUsage().toFixed(1))
+  )
+  readonly dailyAiUsagePercent = computed(() =>
+    this.dailyAiUsageProgress() / this.maxUserAiUsage * 100
+  )
 
   offEscape?: (() => void) | null
 
@@ -75,6 +90,7 @@ export class BotChatComponent implements OnDestroy {
       } else if (!this.offEscape) {
         this.offEscape = this.escapeStack.push(() => this.opened.set(false))
         this.selectBot(id)
+        void this.loadDailyAiUsage()
       }
       // if (!this.opened()) return
       // const unregister = this.escapeStack.push(() => this.opened.set(false))
@@ -394,6 +410,30 @@ export class BotChatComponent implements OnDestroy {
     }
   }
 
+  private currentUsageDate(): string {
+    return new Date().toISOString().slice(0, 10)
+  }
+
+  private async loadDailyAiUsage(): Promise<void> {
+    try {
+      const userId = this.main.userProfile.user().getId()
+      if (!userId) throw new Error('Signed-in user is not available.')
+
+      const { data, errors } = await this.client.models.DailyAiUsage.get({
+        id: `${userId}#${this.currentUsageDate()}`
+      })
+      if (errors?.length) {
+        throw new Error(errors.map(error => error.message).join('\n'))
+      }
+
+      this.dailyAiUsage.set(data?.credits ?? 0)
+      this.dailyAiUsageError.set(false)
+    } catch (error) {
+      this.logService.report(error)
+      this.dailyAiUsageError.set(true)
+    }
+  }
+
   private async restoreLatestConversation(
     id: BotId
   ): Promise<Conversation | undefined> {
@@ -559,6 +599,9 @@ export class BotChatComponent implements OnDestroy {
 
     if ('stopReason' in event) {
       const truncated = event.stopReason === 'max_tokens'
+      const assistantText = this.sessions()[botId].messages
+        .find(message => message.id === messageId && message.role === 'assistant')
+        ?.text ?? ''
       this.updateSession(botId, { 
         busy: false,
         activeRequestId: undefined,
@@ -567,6 +610,12 @@ export class BotChatComponent implements OnDestroy {
           message.id === messageId ? { ...message, truncated } : message
         )
       })
+      void this.botChatService.recordEstimatedOutputTokens(assistantText)
+        .then(() => this.loadDailyAiUsage())
+        .catch(error => {
+          this.logService.report(error)
+          this.dailyAiUsageError.set(true)
+        })
     }
   }
 

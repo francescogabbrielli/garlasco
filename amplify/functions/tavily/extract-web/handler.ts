@@ -32,7 +32,10 @@ function isTavilyExtractResponse(value: unknown): value is TavilyExtractResponse
 
 export const handler = async (
   event:
-    { arguments: { query?: string; url?: string; maxDepth?: number, maxResults?: number } },
+    {
+      arguments: { query?: string; url?: string; maxDepth?: number, maxResults?: number };
+      identity?: { sub?: unknown };
+    },
   context: any
 ) => {
 
@@ -81,7 +84,7 @@ export const handler = async (
       extract_depth: 'basic',
       format: 'markdown',
       ...(query ? { query, chunks_per_source: 3 } : {})
-    }, context)
+    }, context, typeof event.identity?.sub === 'string' ? event.identity.sub : undefined)
 
     if (!isTavilyExtractResponse(data)) {
       throw new BotServiceError({

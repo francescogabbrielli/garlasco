@@ -1,5 +1,5 @@
 import { defineBackend } from '@aws-amplify/backend';
-import { Stack } from 'aws-cdk-lib';
+import { CfnResource, Stack } from 'aws-cdk-lib';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Function as LambdaFunction } from 'aws-cdk-lib/aws-lambda';
 import { auth } from './auth/resource';
@@ -16,6 +16,10 @@ import { reportClientErrorFn } from './functions/report-client-error/resource';
 import { createBotEventFn } from './functions/create-bot-event/resource';
 import { searchEventsByPersonFn } from './functions/search-events-by-person/resource';
 import { sendNotificationFn } from './functions/send-notification/resource';
+import { searchWebFn } from './functions/tavily/search-web/resource';
+import { mapWebsiteFn } from './functions/tavily/map-website/resource';
+import { extractWebContentFn } from './functions/tavily/extract-web/resource';
+import { recordBedrockUsageFn } from './functions/record-bedrock-usage/resource';
 import { configureConversationRetention } from './data/conversation-retention';
 
 const backend = defineBackend({
@@ -35,10 +39,50 @@ const backend = defineBackend({
   createBotEventFn,
   searchEventsByPersonFn,
   sendNotificationFn,
+  searchWebFn,
+  mapWebsiteFn,
+  extractWebContentFn,
+  recordBedrockUsageFn,
   
 })
 
 configureConversationRetention(backend.data);
+
+const dailyAiUsageTable = backend.data.resources.tables['DailyAiUsage'];
+for (const toolFunction of [
+  backend.searchWebFn,
+  backend.mapWebsiteFn,
+  backend.extractWebContentFn,
+]) {
+  dailyAiUsageTable.grant(toolFunction.resources.lambda, 'dynamodb:UpdateItem');
+  toolFunction.resources.cfnResources.cfnFunction.addPropertyOverride(
+    'Environment.Variables.DAILY_AI_USAGE_TABLE_NAME',
+    dailyAiUsageTable.tableName
+  );
+}
+dailyAiUsageTable.grant(
+  backend.recordBedrockUsageFn.resources.lambda,
+  'dynamodb:UpdateItem'
+);
+backend.recordBedrockUsageFn.resources.cfnResources.cfnFunction.addPropertyOverride(
+  'Environment.Variables.DAILY_AI_USAGE_TABLE_NAME',
+  dailyAiUsageTable.tableName
+);
+
+const dailyAiUsageTableResource = backend.data.node.findAll().find(
+  (construct) =>
+    construct instanceof CfnResource &&
+    construct.cfnResourceType === 'Custom::AmplifyDynamoDBTable' &&
+    construct.node.path.includes('/DailyAiUsage/') &&
+    construct.node.path.endsWith('Table/Default/Default')
+);
+if (!(dailyAiUsageTableResource instanceof CfnResource)) {
+  throw new Error('Could not find the daily AI usage DynamoDB table.');
+}
+dailyAiUsageTableResource.addPropertyOverride('timeToLiveSpecification', {
+  attributeName: 'expiresAt',
+  enabled: true,
+});
 
 backend.generateEventFn.resources.lambda.addToRolePolicy(
   new PolicyStatement({

@@ -1,6 +1,6 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { 
-  Coordinates, EventType, PersonType, Person, Event, EventPerson, EventRelated,
+  Coordinates, EventType, PersonType, Person, DailyAiUsage, Event, EventPerson, EventRelated,
   Hypothesis, HypothesisPerson, HypothesisPublished, HypothesisPublishedPerson, PublicationRequest, RequestStatus 
 } from './models';
 import { 
@@ -19,6 +19,7 @@ import { reportClientErrorFn } from '../functions/report-client-error/resource';
 import { createBotEventFn } from '../functions/create-bot-event/resource';
 import { searchEventsByPersonFn } from '../functions/search-events-by-person/resource';
 import { sendNotificationFn } from '../functions/send-notification/resource';
+import { recordBedrockUsageFn } from '../functions/record-bedrock-usage/resource';
 import { AppNotification } from './models';
 
 const BotEventCreated = a.customType({
@@ -152,6 +153,14 @@ const reportClientError = a.mutation()
   .handler(a.handler.function(reportClientErrorFn))
   .authorization(allow => allow.authenticated())
 
+const addEstimatedBedrockOutputTokens = a.mutation()
+  .arguments({
+    estimatedTokens: a.integer().required(),
+  })
+  .returns(a.boolean())
+  .handler(a.handler.function(recordBedrockUsageFn))
+  .authorization(allow => allow.authenticated())
+
 // ---- Cognito user management (Admin only) ----
 
 const CognitoUser = a.customType({
@@ -189,6 +198,7 @@ const schema = a.schema({
   EventType,
   PersonType,
   Person,
+  DailyAiUsage,
   Event,
   EventPerson,
   EventRelated,
@@ -206,6 +216,7 @@ const schema = a.schema({
   NotificationDispatchResult,
   sendAppNotification,
   reportClientError,
+  addEstimatedBedrockOutputTokens,
   BotEventCreated,
   createBotEvent,
   PersonEventSearchItem,

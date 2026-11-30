@@ -1,5 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import { classifyTavilyError } from './tavily-utils';
+import { calculateTavilyCredits, classifyTavilyError } from './tavily-utils';
+
+describe('calculateTavilyCredits', () => {
+  it('charges two credits for advanced search', () => {
+    expect(calculateTavilyCredits(
+      'search',
+      { search_depth: 'advanced' },
+      { results: [] }
+    )).toBe(2);
+  });
+
+  it('prorates extract credits by successful URLs only', () => {
+    expect(calculateTavilyCredits(
+      'extract',
+      { extract_depth: 'basic' },
+      { results: [{}, {}], failed_results: [{}] }
+    )).toBe(0.4);
+  });
+
+  it('does not charge for failed extracts', () => {
+    expect(calculateTavilyCredits(
+      'extract',
+      { extract_depth: 'basic' },
+      { results: [], failed_results: [{}, {}] }
+    )).toBe(0);
+  });
+
+  it('charges map credits without instructions by successful pages', () => {
+    expect(calculateTavilyCredits(
+      'map',
+      {},
+      { results: Array.from({ length: 10 }, () => 'https://example.com') }
+    )).toBe(1);
+  });
+
+  it('charges map credits by successful pages and instructions', () => {
+    expect(calculateTavilyCredits(
+      'map',
+      { instructions: 'find pages' },
+      { results: Array.from({ length: 12 }, () => 'https://example.com') }
+    )).toBeCloseTo(2.4);
+  });
+});
 
 describe('classifyTavilyError', () => {
   it.each([

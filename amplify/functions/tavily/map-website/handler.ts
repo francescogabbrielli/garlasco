@@ -16,7 +16,10 @@ function isTavilyMapResponse(value: unknown): value is TavilyMapResponse {
 
 export const handler = async (
   event:
-    { arguments: { query?: string; url?: string; maxDepth?: number, maxResults?: number } },
+    {
+      arguments: { query?: string; url?: string; maxDepth?: number, maxResults?: number };
+      identity?: { sub?: unknown };
+    },
   context: any
 ) => {
 
@@ -66,7 +69,7 @@ export const handler = async (
       allow_external: false,
       timeout: 90,
       ...(instructions ? { instructions } : {})
-    }, context)
+    }, context, typeof event.identity?.sub === 'string' ? event.identity.sub : undefined)
 
     if (!isTavilyMapResponse(mapped)) {
       throw new BotServiceError({

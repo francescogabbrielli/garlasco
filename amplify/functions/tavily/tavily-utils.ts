@@ -1,5 +1,42 @@
 import { env } from 'process';
 import { type BotError, BotServiceError } from '../../data/bots';
+import { incrementDailyAiUsage } from '../../utils/daily-ai-usage';
+
+type TavilyEndpoint = 'search' | 'crawl' | 'map' | 'extract';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function resultCount(response: unknown): number {
+  if (!isRecord(response) || !Array.isArray(response['results'])) return 0;
+  return response['results'].length;
+}
+
+export function calculateTavilyCredits(
+  path: TavilyEndpoint,
+  body: unknown,
+  response: unknown
+): number {
+  const request = isRecord(body) ? body : {};
+
+  if (path === 'search') {
+    return request['search_depth'] === 'advanced' ? 2 : 1;
+  }
+
+  const successfulResults = resultCount(response);
+  if (path === 'extract') {
+    return successfulResults * (request['extract_depth'] === 'advanced' ? 0.4 : 0.2);
+  }
+  if (path === 'map') {
+    return successfulResults * (request['instructions'] ? 0.2 : 0.1);
+  }
+
+  const mappingCredits = successfulResults * (request['instructions'] ? 0.2 : 0.1);
+  const extractionCredits = successfulResults *
+    (request['extract_depth'] === 'advanced' ? 0.4 : 0.2);
+  return mappingCredits + extractionCredits;
+}
 
 export function classifyTavilyError(status: number): BotError {
   switch (status) {
@@ -39,14 +76,19 @@ export function classifyTavilyError(status: number): BotError {
   }
 }
 
-export async function requestTavily(path: 'search' | 'crawl' | 'map' | 'extract', body: unknown, context: any): Promise<unknown> {
+export async function requestTavily(
+  path: TavilyEndpoint,
+  body: unknown,
+  context: any,
+  userId?: string
+): Promise<unknown> {
   let response: Response
 
   try {
     response = await fetch(`https://api.tavily.com/${path}`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${env.TAVILY_API_KEY}`,
+        Authorization: `Bearer ${env['TAVILY_API_KEY']}`,
         'Content-Type': 'application/json'
       },
       signal: AbortSignal.timeout(path === 'search' ? 20_000 : path === 'map' ? 90_000 : 45_000),
@@ -73,8 +115,9 @@ export async function requestTavily(path: 'search' | 'crawl' | 'map' | 'extract'
     throw new BotServiceError(classifyTavilyError(response.status))
   }
 
+  let data: unknown;
   try {
-    return await response.json() as unknown
+    data = await response.json() as unknown;
   } catch (cause) {
     console.error('Errore nel parsing della risposta Tavily:', cause)
     throw new BotServiceError({
@@ -84,4 +127,25 @@ export async function requestTavily(path: 'search' | 'crawl' | 'map' | 'extract'
       retryable: true
     })
   }
+
+  const credits = calculateTavilyCredits(path, body, data);
+  if (credits > 0) {
+    try {
+      if (!userId) throw new Error('Authenticated user identity is required.');
+      await incrementDailyAiUsage(userId, credits);
+    } catch (cause) {
+      console.error('Failed to record Tavily usage', {
+        lambdaRequestId: context.awsRequestId,
+        cause,
+      });
+      throw new BotServiceError({
+        source: 'APPLICATION',
+        code: 'AI_USAGE_RECORD_FAILED',
+        message: 'Impossibile registrare l’utilizzo del servizio web.',
+        retryable: true
+      });
+    }
+  }
+
+  return data;
 }

@@ -1,7 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handler } from './handler';
 
+const { dynamodbSend } = vi.hoisted(() => {
+  process.env['DAILY_AI_USAGE_TABLE_NAME'] = 'daily-usage-test';
+  return { dynamodbSend: vi.fn().mockResolvedValue({}) };
+});
+
+vi.mock('@aws-sdk/client-dynamodb', () => ({
+  DynamoDBClient: class {
+    send = dynamodbSend;
+  },
+  UpdateItemCommand: class {
+    constructor(public input: unknown) {}
+  }
+}));
+
 const context = { awsRequestId: 'req-1' };
+const identity = { sub: 'test-user' };
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
@@ -36,7 +51,7 @@ describe('search-web handler', () => {
       results: [{ title: 't', url: 'u', content: 'c', extra: 'ignored' }]
     }));
 
-    const result = await handler({ arguments: { query: '  garlasco  ' } }, context);
+    const result = await handler({ arguments: { query: '  garlasco  ' }, identity }, context);
 
     expect(result).toEqual({ query: 'garlasco', results: [{ title: 't', url: 'u', content: 'c' }] });
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
@@ -52,7 +67,7 @@ describe('search-web handler', () => {
   ])('clamps maxResults %s to %i', async (input, expected) => {
     fetchMock.mockResolvedValue(jsonResponse({ results: [] }));
 
-    await handler({ arguments: { query: 'q', maxResults: input } }, context);
+    await handler({ arguments: { query: 'q', maxResults: input }, identity }, context);
 
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).max_results).toBe(expected);
   });
@@ -61,7 +76,7 @@ describe('search-web handler', () => {
     const results = Array.from({ length: 4 }, (_, i) => ({ title: `${i}`, url: 'u', content: 'c' }));
     fetchMock.mockResolvedValue(jsonResponse({ results }));
 
-    const out: any = await handler({ arguments: { query: 'q', maxResults: 2 } }, context);
+    const out: any = await handler({ arguments: { query: 'q', maxResults: 2 }, identity }, context);
 
     expect(out.results).toHaveLength(2);
   });
@@ -85,7 +100,7 @@ describe('search-web handler', () => {
   it('classifies non-OK responses', async () => {
     fetchMock.mockResolvedValue(new Response('', { status: 429 }));
 
-    const details = await failure(handler({ arguments: { query: 'q' } }, context));
+    const details = await failure(handler({ arguments: { query: 'q' }, identity }, context));
 
     expect(details.code).toBe('TAVILY_RATE_LIMITED');
     expect(details.retryable).toBe(true);
@@ -122,7 +137,7 @@ describe('search-web handler', () => {
   it('rejects responses with unexpected shape', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ results: [{ title: 1 }] }));
 
-    const details = await failure(handler({ arguments: { query: 'q' } }, context));
+    const details = await failure(handler({ arguments: { query: 'q' }, identity }, context));
 
     expect(details.code).toBe('TAVILY_INVALID_RESPONSE');
   });

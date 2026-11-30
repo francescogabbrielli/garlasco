@@ -7,5 +7,6 @@ export const extractWebContentFn = defineFunction({
   logging: { retention: '1 month' },
   environment: {
     TAVILY_API_KEY: secret('TAVILY_API_KEY')
-  }
+  },
+  resourceGroupName: 'data'
 });

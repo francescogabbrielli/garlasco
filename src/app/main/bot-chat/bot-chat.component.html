@@ -67,6 +67,32 @@
 
   </header>
 
+  <div class="daily-usage">
+    <div class="daily-usage-label">
+      <span title="Include Tavily e token Bedrock stimati (1 credito ogni 1.000 token di output)">
+        Crediti AI di oggi (UTC)
+      </span>
+      <span>{{ dailyAiUsageDisplay() }} / {{ maxUserAiUsage }}</span>
+    </div>
+    <div
+      class="daily-usage-track"
+      role="progressbar"
+      aria-label="Crediti AI di oggi"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="maxUserAiUsage"
+      [attr.aria-valuenow]="dailyAiUsageProgress()"
+      [attr.aria-valuetext]="dailyAiUsageDisplay() + ' di ' + maxUserAiUsage + ' crediti AI oggi'"
+      [class.at-limit]="dailyAiUsage() >= maxUserAiUsage"
+    >
+      <div class="daily-usage-fill" [style.width.%]="dailyAiUsagePercent()"></div>
+    </div>
+    @if (dailyAiUsageError()) {
+      <small class="daily-usage-error" role="status">
+        Conteggio giornaliero non disponibile.
+      </small>
+    }
+  </div>
+
   <div
     #messages
     class="messages"

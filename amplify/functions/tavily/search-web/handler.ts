@@ -24,7 +24,10 @@ function isTavilySearchResponse(value: unknown): value is TavilySearchResponse {
 
 export const handler = async (
   event:
-    { arguments: { query?: string; url?: string; maxDepth?: number, maxResults?: number } },
+    {
+      arguments: { query?: string; url?: string; maxDepth?: number, maxResults?: number };
+      identity?: { sub?: unknown };
+    },
   context: any
 ) => {
 
@@ -62,7 +65,7 @@ export const handler = async (
       search_depth: 'advanced',
       include_answer: false,
       include_raw_content: false
-    }, context)
+    }, context, typeof event.identity?.sub === 'string' ? event.identity.sub : undefined)
 
     if (!isTavilySearchResponse(data)) {
       throw new BotServiceError({

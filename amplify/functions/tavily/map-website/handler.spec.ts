@@ -1,7 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handler } from './handler';
 
+const { dynamodbSend } = vi.hoisted(() => {
+  process.env['DAILY_AI_USAGE_TABLE_NAME'] = 'daily-usage-test';
+  return { dynamodbSend: vi.fn().mockResolvedValue({}) };
+});
+
+vi.mock('@aws-sdk/client-dynamodb', () => ({
+  DynamoDBClient: class {
+    send = dynamodbSend;
+  },
+  UpdateItemCommand: class {
+    constructor(public input: unknown) {}
+  }
+}));
+
 const context = { awsRequestId: 'req-1' };
+const identity = { sub: 'test-user' };
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
@@ -46,7 +61,8 @@ describe('map-website handler', () => {
         query: 'Find pages about the event',
         maxDepth: 3,
         maxResults: 8
-      }
+      },
+      identity
     }, context);
 
     expect(result).toEqual({

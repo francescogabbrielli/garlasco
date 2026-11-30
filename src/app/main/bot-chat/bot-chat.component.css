@@ -95,6 +95,43 @@
   background: var(--page);
 }
 
+.daily-usage {
+  padding: 4px 16px 6px;
+  background: var(--page);
+}
+
+.daily-usage-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 3px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.daily-usage-track {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--border);
+
+  &.at-limit .daily-usage-fill {
+    background: var(--danger);
+  }
+}
+
+.daily-usage-fill {
+  height: 100%;
+  background: var(--highlight);
+  transition: width 180ms ease;
+}
+
+.daily-usage-error {
+  display: block;
+  margin-top: 3px;
+  color: var(--danger);
+  font-size: 10px;
+}
+
 .messages {
   flex: 1;
   min-height: 0;
