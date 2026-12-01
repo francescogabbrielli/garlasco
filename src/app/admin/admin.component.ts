@@ -4,7 +4,7 @@ import { MainComponent } from '../main/main.component';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router, ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 
-type AdminSection = 'data' | 'users'
+type AdminSection = 'data' | 'users' | 'publication-requests'
 
 @Component({
   selector: 'app-admin',
@@ -25,6 +25,7 @@ export class AdminComponent {
   readonly sections: { id: AdminSection; label: string; icon: string }[] = [
     { id: 'data', label: 'Import / Export', icon: '⇄' },
     { id: 'users', label: 'Utenti', icon: '👤' },
+    { id: 'publication-requests', label: 'Richieste di pubblicazione', icon: '◉' },
   ]
 
   menuOpen = signal(false)

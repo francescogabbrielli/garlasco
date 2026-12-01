@@ -1,0 +1,79 @@
+<section class="publication-requests">
+  <div class="section-heading">
+    <div>
+      <h2>Richieste di pubblicazione</h2>
+      <p>Esamina le ipotesi inviate e decidi se renderle pubbliche.</p>
+    </div>
+    <button
+      class="secondary-button"
+      type="button"
+      [disabled]="isLoading() || !!updatingRequestId()"
+      (click)="loadRequests()">
+      ↻ Aggiorna
+    </button>
+  </div>
+
+  @if (error()) {
+    <p class="field-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (isLoading()) {
+    <p class="requests-muted" role="status">Caricamento richieste...</p>
+  } @else if (!requests().length) {
+    <p class="requests-muted">Nessuna richiesta di pubblicazione.</p>
+  } @else {
+    <div class="request-list">
+      @for (entry of requests(); track entry.request.id) {
+        <article class="request-card">
+          <div class="request-details">
+            <div class="request-heading">
+              <h3>{{ entry.hypothesis?.name ?? 'Ipotesi non disponibile' }}</h3>
+              <span
+                class="request-status"
+                [class.pending]="statusOf(entry.request) === 'pending'"
+                [class.approved]="statusOf(entry.request) === 'approved'"
+                [class.rejected]="statusOf(entry.request) === 'rejected'">
+                {{ statusLabel(entry.request) }}
+              </span>
+            </div>
+
+            @if (entry.hypothesis; as hypothesis) {
+              <p class="request-case">{{ hypothesis.eventName || 'Caso non specificato' }}</p>
+              <p class="request-description">{{ hypothesis.description }}</p>
+            } @else {
+              <p class="requests-muted">L'ipotesi associata non è più disponibile.</p>
+            }
+
+            <div class="request-meta">
+              @if (entry.request.createdAt; as createdAt) {
+                <span>
+                  Inviata:
+                  <time [attr.datetime]="createdAt">{{ createdAt | date: 'dd MMM yyyy, HH:mm' }}</time>
+                </span>
+              }
+            </div>
+          </div>
+
+          @if (statusOf(entry.request) === 'pending') {
+            <div class="request-actions">
+              <button
+                class="action-button"
+                type="button"
+                [disabled]="!!updatingRequestId() || !entry.hypothesis"
+                (click)="review(entry, 'approved')">
+                {{ updatingRequestId() === entry.request.id ? 'In corso...' : 'Pubblica' }}
+              </button>
+              <button
+                class="danger-button"
+                type="button"
+                [disabled]="!!updatingRequestId()"
+                (click)="review(entry, 'rejected')">
+                Rifiuta
+              </button>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>

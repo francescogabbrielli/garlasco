@@ -5,6 +5,7 @@ import { map, debounceTime, switchMap, tap, catchError, exhaustMap, finalize } f
 import { toSignal } from '@angular/core/rxjs-interop';
 
 import { generateClient } from 'aws-amplify/data';
+import { fetchAuthSession } from 'aws-amplify/auth';
 
 import { Schema } from '../../amplify/data/resource';
 import { GeoService } from './geo.service';
@@ -17,6 +18,14 @@ type Event = Schema['Event']['type']
 type EventPerson = Schema['EventPerson']['type']
 type Hypothesis = Schema['Hypothesis']['type']
 type HypothesisPerson = Schema['HypothesisPerson']['type']
+type PublishedHypothesis = Schema['HypothesisPublished']['type']
+type PublishedHypothesisPerson = Schema['HypothesisPublishedPerson']['type']
+type PublicationRequest = Schema['PublicationRequest']['type']
+
+export interface PublicationRequestEntry {
+  request: PublicationRequest
+  hypothesis: Hypothesis | null
+}
 
 type Filter = {
   personIds: string[]
@@ -342,6 +351,28 @@ export class DataService {
     return hypotheses
   }
 
+  async loadPublishedHypotheses(): Promise<PublishedHypothesis[]> {
+    const authSession = await fetchAuthSession()
+    const authMode = authSession.tokens?.idToken ? 'userPool' : 'iam'
+    const hypotheses: PublishedHypothesis[] = []
+    let nextToken: string | null | undefined
+    do {
+      const { data, errors, nextToken: token } = await client.models.HypothesisPublished.list({
+        authMode,
+        nextToken,
+      })
+      if (errors?.length) {
+        throw new Error('Errore nel caricamento delle ipotesi pubblicate: ' + errors[0]?.message)
+      }
+      hypotheses.push(...data)
+      nextToken = token
+    } while (nextToken)
+
+    return hypotheses.sort((a, b) =>
+      new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()
+    )
+  }
+
   async loadHypothesisActors(hypothesis: Hypothesis): Promise<HypothesisPerson[]> {
     const data: HypothesisPerson[] = []
     let token: string | null | undefined = null
@@ -397,6 +428,143 @@ export class DataService {
     if (errors?.length) {
       throw new Error('Errore durante l’invio della richiesta di pubblicazione: ' + errors[0]?.message)
     }
+  }
+
+  async loadPublicationRequests(): Promise<PublicationRequestEntry[]> {
+    const requests: PublicationRequest[] = []
+    let nextToken: string | null | undefined
+    do {
+      const { data, errors, nextToken: token } = await client.models.PublicationRequest.list({ nextToken })
+      if (errors?.length) {
+        throw new Error('Errore nel caricamento delle richieste di pubblicazione: ' + errors[0]?.message)
+      }
+      requests.push(...data)
+      nextToken = token
+    } while (nextToken)
+
+    const entries = await Promise.all(requests.map(async request => {
+      const { data, errors } = await client.models.Hypothesis.get({ id: request.hypothesisId })
+      if (errors?.length) {
+        throw new Error('Errore nel caricamento dell’ipotesi richiesta: ' + errors[0]?.message)
+      }
+      return { request, hypothesis: data }
+    }))
+
+    return entries.sort((a, b) => {
+      const aPending = (a.request.status ?? 'pending') === 'pending'
+      const bPending = (b.request.status ?? 'pending') === 'pending'
+      return Number(bPending) - Number(aPending)
+        || new Date(b.request.createdAt ?? 0).getTime() - new Date(a.request.createdAt ?? 0).getTime()
+    })
+  }
+
+  async reviewPublicationRequest(
+    requestId: string,
+    decision: 'approved' | 'rejected',
+  ): Promise<void> {
+    const { data: request, errors } = await client.models.PublicationRequest.get({ id: requestId })
+    if (errors?.length || !request) {
+      throw new Error('Errore nel caricamento della richiesta: ' + (errors?.[0]?.message ?? 'Richiesta non trovata'))
+    }
+
+    if (decision === 'approved') {
+      await this.publishRequestedHypothesis(request)
+    }
+
+    const { data: updated, errors: updateErrors } = await client.models.PublicationRequest.update({
+      id: requestId,
+      status: decision,
+    })
+    if (updateErrors?.length || !updated) {
+      throw new Error('Errore nell’aggiornamento della richiesta: ' + (updateErrors?.[0]?.message ?? 'Richiesta non aggiornata'))
+    }
+  }
+
+  private async publishRequestedHypothesis(request: PublicationRequest): Promise<void> {
+    const hypothesis = await this.getHypothesis(request.hypothesisId)
+    let published: PublishedHypothesis | null = null
+    let nextToken: string | null | undefined
+
+    do {
+      const { data, errors, nextToken: token } = await client.models.HypothesisPublished.list({
+        filter: { originalId: { eq: hypothesis.id } },
+        nextToken,
+      })
+      if (errors?.length) {
+        throw new Error('Errore durante la verifica della pubblicazione: ' + errors[0]?.message)
+      }
+      published = data[0] ?? null
+      nextToken = token
+    } while (!published && nextToken)
+
+    if (!published) {
+      const createdBy = await this.getPublicationRequesterName(request.owner)
+      const { data, errors: createErrors } = await client.models.HypothesisPublished.create({
+        originalId: hypothesis.id,
+        name: hypothesis.name,
+        description: hypothesis.description,
+        startDate: hypothesis.startDate,
+        endDate: hypothesis.endDate,
+        startPosition: hypothesis.startPosition,
+        endPosition: hypothesis.endPosition,
+        geoHash: hypothesis.geoHash,
+        sources: hypothesis.sources,
+        createdBy,
+        eventName: hypothesis.eventName ?? 'Caso non specificato',
+      })
+      if (createErrors?.length || !data?.id) {
+        throw new Error('Errore durante la pubblicazione dell’ipotesi: ' + (createErrors?.[0]?.message ?? 'Ipotesi non creata'))
+      }
+      published = data
+    }
+
+    const originalActors = await this.loadHypothesisActors(hypothesis)
+    const publishedActors = await this.loadPublishedHypothesisActors(published.id)
+    const existingActorKeys = new Set(publishedActors.map(actor => `${actor.personId}\u0000${actor.role}`))
+    for (const actor of originalActors) {
+      const key = `${actor.personId}\u0000${actor.role}`
+      if (existingActorKeys.has(key)) continue
+      const { data: createdActor, errors: actorErrors } = await client.models.HypothesisPublishedPerson.create({
+        hypothesisId: published.id,
+        hypothesisName: published.name,
+        personId: actor.personId,
+        role: actor.role,
+      })
+      if (actorErrors?.length || !createdActor?.id) {
+        throw new Error('Ipotesi pubblicata, ma non è stato possibile associare una persona: ' + (actorErrors?.[0]?.message ?? 'Associazione non creata'))
+      }
+      existingActorKeys.add(key)
+    }
+  }
+
+  private async loadPublishedHypothesisActors(hypothesisId: string): Promise<PublishedHypothesisPerson[]> {
+    const actors: PublishedHypothesisPerson[] = []
+    let nextToken: string | null | undefined
+    do {
+      const { data, errors, nextToken: token } = await client.models.HypothesisPublishedPerson.list({
+        filter: { hypothesisId: { eq: hypothesisId } },
+        nextToken,
+      })
+      if (errors?.length) {
+        throw new Error('Errore nel caricamento delle persone già pubblicate: ' + errors[0]?.message)
+      }
+      actors.push(...data)
+      nextToken = token
+    } while (nextToken)
+    return actors
+  }
+
+  private async getPublicationRequesterName(ownerId?: string | null): Promise<string> {
+    if (!ownerId) return 'Utente registrato'
+
+    const { data, errors } = await client.queries.listUsers()
+    if (errors?.length) {
+      throw new Error('Errore nel recupero del nome del richiedente: ' + errors[0]?.message)
+    }
+    const requester = data?.find(user => user?.sub === ownerId)
+    return [requester?.givenName, requester?.familyName]
+      .filter((name): name is string => Boolean(name?.trim()))
+      .join(' ') || 'Utente registrato'
   }
 
 }

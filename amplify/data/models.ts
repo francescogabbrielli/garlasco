@@ -130,6 +130,7 @@ const hypothesisPermissions = (allow: any) =>
 const hypothesisPublishedPermissions = (allow: any) =>
   [
     allow.guest().to(['read']),
+    allow.authenticated().to(['read']),
     allow.group('Admin'),
   ]
 

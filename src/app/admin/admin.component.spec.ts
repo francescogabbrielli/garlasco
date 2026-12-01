@@ -19,6 +19,13 @@ class TestImportComponent {}
 })
 class TestUsersComponent {}
 
+@Component({
+  selector: 'app-publication-requests',
+  standalone: true,
+  template: ''
+})
+class TestPublicationRequestsComponent {}
+
 describe('AdminComponent', () => {
   let harness: RouterTestingHarness;
   let adminElement: HTMLElement;
@@ -33,7 +40,8 @@ describe('AdminComponent', () => {
           component: AdminComponent,
           children: [
             { path: 'data', component: TestImportComponent },
-            { path: 'users', component: TestUsersComponent }
+            { path: 'users', component: TestUsersComponent },
+            { path: 'publication-requests', component: TestPublicationRequestsComponent }
           ]
         }]),
         {
@@ -55,9 +63,10 @@ describe('AdminComponent', () => {
 
   it('should render the side menu with sections', () => {
     const navItems = adminElement.querySelectorAll<HTMLButtonElement>('.admin-nav-item');
-    expect(navItems.length).toBe(2);
+    expect(navItems.length).toBe(3);
     expect(navItems[0].textContent).toContain('Import / Export');
     expect(navItems[1].textContent).toContain('Utenti');
+    expect(navItems[2].textContent).toContain('Richieste di pubblicazione');
   });
 
   it('should show the import/export section by default', () => {
@@ -72,6 +81,15 @@ describe('AdminComponent', () => {
 
     const usersSection = adminElement.querySelector('app-users');
     expect(usersSection).toBeTruthy();
+  });
+
+  it('should switch to the publication requests section on click', async () => {
+    const navItems = adminElement.querySelectorAll<HTMLButtonElement>('.admin-nav-item');
+    navItems[2].click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(adminElement.querySelector('app-publication-requests')).toBeTruthy();
   });
 
   it('should not show the hamburger button on desktop', () => {

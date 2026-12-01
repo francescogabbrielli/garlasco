@@ -1,0 +1,103 @@
+:host {
+  display: block;
+}
+
+.publication-requests {
+  max-width: 60rem;
+}
+
+.requests-muted {
+  color: var(--text-muted);
+  font-size: .9rem;
+}
+
+.request-list {
+  display: grid;
+  gap: .75rem;
+}
+
+.request-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+}
+
+.request-details {
+  min-width: 0;
+  flex: 1;
+}
+
+.request-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.request-heading h3 {
+  margin: 0;
+  color: var(--text);
+  font: 600 1rem/1.3 Georgia, 'Times New Roman', serif;
+}
+
+.request-status {
+  flex: none;
+  padding: .2rem .5rem;
+  border-radius: 1rem;
+  background: var(--border);
+  color: var(--text-muted);
+  font-size: .75rem;
+}
+
+.request-status.pending {
+  background: color-mix(in srgb, #d69e00 18%, var(--surface));
+  color: #8a6500;
+}
+
+.request-status.approved {
+  background: color-mix(in srgb, #228b52 18%, var(--surface));
+  color: #17653b;
+}
+
+.request-status.rejected {
+  background: color-mix(in srgb, #b83b3b 15%, var(--surface));
+  color: #922c2c;
+}
+
+.request-case {
+  margin: .35rem 0;
+  color: var(--text-muted);
+  font-size: .85rem;
+}
+
+.request-description {
+  margin: .5rem 0;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.request-meta {
+  color: var(--text-muted);
+  font-size: .75rem;
+}
+
+.request-actions {
+  display: flex;
+  flex: none;
+  gap: .5rem;
+}
+
+@media (max-width: 650px) {
+  .request-card {
+    flex-direction: column;
+  }
+
+  .request-actions {
+    width: 100%;
+  }
+}
