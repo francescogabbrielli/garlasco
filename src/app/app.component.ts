@@ -17,7 +17,6 @@ I18n.setLanguage('it')
 @Component({
     selector: 'app-root',
     templateUrl: './app.component.html',
-    styleUrl: './app.component.css',
     imports: [AmplifyAuthenticatorModule, RouterOutlet]
 })
 export class AppComponent  implements OnInit, OnDestroy {
@@ -86,7 +85,8 @@ export class AppComponent  implements OnInit, OnDestroy {
 
   // Controlla se la rotta attuale è pubblica
   isPublicRoute(): boolean {
-    return this.router.url.includes('privacy-policy');
+    const path = this.router.url.split(/[?#]/, 1)[0]
+    return !this.userService.user().getId() && (path === '/' || path === '' || path === '/privacy-policy');
   }
 
   ngOnInit() {
@@ -99,17 +99,7 @@ export class AppComponent  implements OnInit, OnDestroy {
     })
 
     const cancelHub = Hub.listen('auth', ({ payload }) => {
-      // Fires ONLY on an active login (not on browser refresh)
-      if (payload.event === 'signedIn') {
-        this.ngZone.run(() => {
-          // Wait one tick so <router-outlet> inside <amplify-authenticator> mounts
-          setTimeout(() => {
-            this.router.navigateByUrl('/', { replaceUrl: true });
-          });
-        });
-      }
-
-      // Fires ONLY on sign out -> clears the last visited URL from the address bar
+      // Keep the requested private URL after sign-in; the authenticated outlet activates it.
       if (payload.event === 'signedOut') {
         this.ngZone.run(() => {
           this.router.navigateByUrl('/', { replaceUrl: true });

@@ -62,8 +62,8 @@ export class DataService {
   private personTokens: Record<string, string | null> = {}
 
   async getTableCount():Promise<number> { 
-    const count = await client.queries.getTableCount();
-    return count.data || 0;
+    const count = await client.queries.getTableCount({ authMode: 'iam' })
+    return count.data || 0
   }
 
   async getPerson(id: string):Promise<Person> {

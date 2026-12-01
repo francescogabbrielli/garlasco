@@ -61,6 +61,7 @@ describe('ContactFormComponent', () => {
     const showSplash = vi.spyOn(splash, 'show').mockResolvedValue()
     
     component.contactForm.setValue({
+      email: '',
       reason: 'Richiesta informazioni',
       message: 'Questo è un messaggio di test.',
     })
@@ -75,7 +76,7 @@ describe('ContactFormComponent', () => {
 
     await component.submitEvent()
 
-    expect(mockUserService.sendAdminEmail).toHaveBeenCalledWith('Richiesta informazioni', 'Questo è un messaggio di test.')
+    expect(mockUserService.sendAdminEmail).toHaveBeenCalledWith('Richiesta informazioni', 'Questo è un messaggio di test.', undefined)
     expect(sentEmitSpy).toHaveBeenCalledOnce()
     expect(closeEmitSpy).not.toHaveBeenCalled()
     expect(component.sendError()).toBe('')
@@ -86,6 +87,7 @@ describe('ContactFormComponent', () => {
   it('should handle errors returned in the GraphQL errors array correctly', async () => {
     fixture.componentRef.setInput('user', mockUserData);
     component.contactForm.setValue({
+      email: '',
       reason: 'Segnalazione problema',
       message: 'Errore atteso',
     });
@@ -104,6 +106,7 @@ describe('ContactFormComponent', () => {
   it('should catch network or system exceptions (catch block)', async () => {
     fixture.componentRef.setInput('user', mockUserData);
     component.contactForm.setValue({
+      email: '',
       reason: 'Altro',
       message: 'Test crash di rete',
     });

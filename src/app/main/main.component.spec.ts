@@ -41,7 +41,7 @@ describe('MainComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AuthenticatorService, useValue: { signOut } },
-        { provide: DataService, useValue: { getTableCount: vi.fn().mockResolvedValue(0) } },
+        { provide: DataService, useValue: { getTableCount: vi.fn().mockResolvedValue("-") } },
         {
           provide: NotificationService,
           useValue: {
@@ -81,6 +81,34 @@ describe('MainComponent', () => {
   it('shows the signed-in user name and identifier', () => {
     expect(fixture.nativeElement.querySelector('.user-label').textContent.trim()).toBe('Mario Rossi');
     expect(fixture.componentInstance.user().getId()).toBe('user-123');
+  });
+
+  it('shows Ospite when no user is signed in', () => {
+    TestBed.inject(UserProfileService).user.set(new UserData());
+    fixture.detectChanges();
+
+    const userLabel: HTMLButtonElement = fixture.nativeElement.querySelector('.user-label');
+    expect(userLabel.textContent.trim()).toBe('Ospite');
+    expect(userLabel.getAttribute('aria-label')).toBe('Ospite');
+  });
+
+  it('shows "Entra" instead of "Logout" for guests', () => {
+    TestBed.inject(UserProfileService).user.set(new UserData());
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.user-label').click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#login_button').textContent).toContain('Entra');
+    expect(fixture.nativeElement.querySelector('#login_button').getAttribute('routerLink')).toBe('/welcome');
+    expect(fixture.nativeElement.querySelector('#logout_button')).toBeNull();
+  });
+
+  it('shows logout button instead of login button for signed-in users', () => {
+    fixture.nativeElement.querySelector('.user-label').click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#logout_button')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#login_button')).toBeNull();
   });
 
   it('shows navigation links based on the signed-in user', () => {

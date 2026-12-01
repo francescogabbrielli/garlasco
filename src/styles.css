@@ -148,6 +148,9 @@ body {
       width: 100%;
     }
 
+
+  /************* Override Amplify UI styles **************/
+
   amplify-authenticator {
       display: block;
       min-height: 100vh;
@@ -155,7 +158,44 @@ body {
 
   amplify-authenticator [data-amplify-authenticator] {
       min-height: 100vh;
+      div[data-amplify-router] {
+        border-radius: 1rem;
+        overflow: hidden;
+        background-color: var(--surface);
+      }
     }
+
+  .amplify-heading {
+    color: var(--accent);
+  }
+
+  .amplify-tabs > div {
+    background-color: var(--surface);
+    button[aria-selected="false"] {
+      background-color: var(--page);
+      border: 1px solid var(--text-muted);
+    }
+  }
+  
+  amplify-tab-item {
+    background-color: var(--surface);
+  }
+
+  .amplify-input {
+    color: var(--text);
+  }
+
+  .amplify-label {
+    color: var(--text-muted);
+  }
+
+  .amplify-button--link:hover {
+    background-color: transparent;
+    color: var(--hover);
+  }
+  
+  /******************************************************/
+
 
 
   .page-content {

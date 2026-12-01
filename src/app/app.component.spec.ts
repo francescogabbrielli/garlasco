@@ -5,7 +5,7 @@ import { Router, RouterOutlet } from '@angular/router';
 import { AppComponent } from './app.component';
 import { AuthenticatorService } from '@aws-amplify/ui-angular';
 import { UserData, UserProfileService } from './user-profile.service';
-// import { Hub } from 'aws-amplify/utils';
+import { Hub } from 'aws-amplify/utils';
 
 describe('AppComponent', () => {
   let userService: Mocked<UserProfileService>;
@@ -15,10 +15,12 @@ describe('AppComponent', () => {
     | undefined;
 
   beforeEach(async () => {
+    authListener = undefined;
     userService = {
       logIn: vi.fn(),
       logOut: vi.fn(),
       clearPreferences: vi.fn(),
+      user: () => new UserData()
     } as unknown as Mocked<UserProfileService>
     userService.logIn.mockReturnValue(Promise.resolve(new UserData()));
     router = {
@@ -26,17 +28,18 @@ describe('AppComponent', () => {
       navigateByUrl: vi.fn().mockName('navigateByUrl').mockResolvedValue(true),
     };
 
-    // vi.spyOn(Hub, 'listen').mockImplementation(
-    //   (_channel: string, listener: (...args: any[]) => any) => {
-    //     authListener = listener as unknown as NonNullable<typeof authListener>;
-    //     return () => {};
-    //   },
-    // );
+    vi.spyOn(Hub, 'listen').mockImplementation((_channel, listener) => {
+      authListener = listener as unknown as NonNullable<typeof authListener>;
+      return () => {};
+    });
 
     TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
-        { provide: AuthenticatorService, useValue: {} },
+        {
+          provide: AuthenticatorService,
+          useValue: { subscribe: vi.fn(() => ({ unsubscribe: vi.fn() })) },
+        },
         { provide: UserProfileService, useValue: userService },
         { provide: Router, useValue: router },
       ],
@@ -67,45 +70,27 @@ describe('AppComponent', () => {
     expect(app.formFields.signUp.given_name.label).toBe('Nome');
   });
 
+  it('renders the home route publicly alongside the privacy policy', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+
+    router.url = '/';
+    expect(fixture.componentInstance.isPublicRoute()).toBe(true);
+
+    router.url = '/privacy-policy';
+    expect(fixture.componentInstance.isPublicRoute()).toBe(true);
+
+    router.url = '/analysis';
+    expect(fixture.componentInstance.isPublicRoute()).toBe(false);
+  });
+
+  it('preserves a requested private URL after sign-in', async () => {
+    router.url = '/admin/publication-requests';
+
+    await emitAuthEvent('signedIn');
+
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
   // TODO: Move the following tests to proper files where user is loaded and admin access control and sign-out behavior are checked
 
-  // it('loads the signed-in user and redirects non-admins away from the admin area', async () => {
-  //   const user = new UserData();
-  //   user.groups = ['Editor'];
-  //   router.url = '/admin';
-  //   userService.logIn.mockReturnValue(Promise.resolve(user));
-
-  //   await emitAuthEvent('signedIn');
-
-  //   expect(userService.logIn).toHaveBeenCalled();
-  //   expect(router.navigateByUrl).toHaveBeenCalledWith('/');
-  // });
-
-  // it('does not redirect admins away from the admin area', async () => {
-  //   const user = new UserData();
-  //   user.groups = ['Admin'];
-  //   router.url = '/admin';
-  //   userService.logIn.mockReturnValue(Promise.resolve(user));
-
-  //   await emitAuthEvent('signedIn');
-
-  //   expect(userService.logIn).toHaveBeenCalled();
-  //   expect(router.navigateByUrl).not.toHaveBeenCalled();
-  // });
-
-  // it('does not check admin access when signing in outside the admin area', async () => {
-  //   router.url = '/';
-
-  //   await emitAuthEvent('signedIn');
-
-  //   expect(userService.logIn).toHaveBeenCalled();
-  //   expect(router.navigateByUrl).not.toHaveBeenCalled();
-  // });
-
-  // it('clears cached user state after sign-out', async () => {
-  //   await emitAuthEvent('signedOut');
-
-  //   expect(userService.logIn).not.toHaveBeenCalled();
-  //   expect(userService.logOut).toHaveBeenCalled();
-  // });
 });

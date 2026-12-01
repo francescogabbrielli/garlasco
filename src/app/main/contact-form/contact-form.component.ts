@@ -30,6 +30,7 @@ export class ContactFormComponent implements OnInit, OnDestroy {
   readonly reasons = ['Richiesta informazioni', 'Richiesta accesso', 'Segnalazione problema', 'Altro']
 
   readonly contactForm = new FormGroup({
+      email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email]}),
       reason: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
       message: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   })
@@ -42,8 +43,17 @@ export class ContactFormComponent implements OnInit, OnDestroy {
       return
     }
 
+    if (user.getId()) {
+      this.contactForm.controls.email.setValue(user.getEmail())
+    }
+
     if (this.contactForm.invalid) {
       this.sendError.set('Completa tutti i campi obbligatori prima di inviare il form.')
+      return
+    }
+
+    if (user.isAdmin()) {
+      await this.splash.show("Sei tu l'amministratore!")
       return
     }
 
@@ -52,13 +62,11 @@ export class ContactFormComponent implements OnInit, OnDestroy {
 
     try {
 
-      if (user.isAdmin()) {
-        await this.splash.show("Sei tu l'amministratore!")
-        return
-      }
-
       const formValues = this.contactForm.getRawValue()
-      const { data, errors } = await this.userService.sendAdminEmail(formValues.reason, formValues.message)
+      const { data, errors } = await this.userService.sendAdminEmail(
+        formValues.reason, 
+        formValues.message, 
+        this.user()?.getId() ? undefined : formValues.email)
 
       if (!data || errors?.[0]) {
         // DEBUG: console.error('Error sending email:', errors)

@@ -1,10 +1,11 @@
-<p>Benvenuti in questo esperimento di ricerca avanzata sugli eventi di Garlasco! Si tratta ancora un progetto in fase sperimentale e in continua evoluzione. </p>
+<p>Benvenuti in questo esperimento di ricerca e indagine sui fatti di Garlasco. Si tratta ancora un progetto in fase sperimentale e in continua evoluzione. </p>
 
 <p><span style="float:left;margin-right: 1rem"
-        class="context-button">?</span>Ogni componente (o quasi) possiede questo pulsante di aiuto contestuale che fornisce informazioni e suggerimenti specifici per l'uso di quella sezione della piattaforma.</p>
+        class="context-button">?</span>
+        Ogni componente (o quasi) possiede questo pulsante di aiuto contestuale che fornisce informazioni e suggerimenti specifici per l'uso di quella sezione della piattaforma.
+</p>
+<p>Per contatti o suggerimenti è disponibile il modulo apposito.</p>
 
 <h2>Come collaborare</h2>
-<p>Per contribuire alla raccolta e alla gestione degli eventi di Garlasco, è possibile segnalare nuovi eventi, correggere informazioni errate e partecipare alle discussioni sulla piattaforma, nonché fare uso dell'intelligenza artificiale per migliorare la qualità dei dati e estrapolare informazioni utili.</p>
-<p>Selezionando la matita (Modifica) è possibile inviare un nuovo evento e modificare gli eventi creati o, se si disponde dei permessi necessari (per cui occorre una specifica richiesta), tutti gli eventi esistenti.</p>
-<p>Per contatti o suggerimenti è attualmente disponibile il modulo di richiesta contatti.</p>
+<p>Eseguendo la registrazione è possibile accedere a vari servizi, tra cui la catalogazione di eventi, creazione di ipotesi e analisi con IA.</p>
 <p>Per i più audaci è possibile contribuire allo sviluppo del progetto attraverso il repository del codice sorgente su <a href="https://github.com/francescogabbrielli/garlasco/" target="_blank">GitHub</a></p>

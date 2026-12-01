@@ -21,9 +21,20 @@
         }
 
         <div class="scrollable">
+
             <form class="contact-form" [formGroup]="contactForm" (ngSubmit)="submitEvent()" novalidate>
                 
-                <p>Inviato come: <strong>{{ user()?.getEmail() }}</strong></p>
+                @if (user()?.getId()) {
+                    <p class="form-field">Inviato come: <strong>{{ user()?.getEmail() }}</strong></p>
+                } @else {
+                    <div class="form-field">
+                        <label for="email">E-mail</label>
+                        <input class="search-control" id="email" formControlName="email" required>
+                        @if (contactForm.controls.email.invalid && (contactForm.controls.email.touched || contactForm.controls.email.dirty)) {
+                        <span class="field-error">Specifica una e-mail valida.</span>
+                        }
+                    </div>
+                }
                 
                 <div class="form-field">
                     <label for="event-type">Motivo</label>

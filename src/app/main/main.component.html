@@ -1,6 +1,14 @@
 <header class="topbar">
 
-  <p><span class="brand">I fatti di Garlasco</span>&nbsp;</p>
+  <p>
+    <a routerLink="/"
+      routerLinkActive="active"
+      aria-label="Home"
+      title="Home"
+      (click)="closeOverlays()">
+      <span class="brand">I fatti di Garlasco</span>&nbsp;
+    </a>
+  </p>
 
   <nav class="menu" aria-label="Menu principale">
     @if (user().isMember()) {
@@ -70,12 +78,12 @@
       <button
         class="user-label"
         type="button"
-        [attr.aria-label]="user().getFullName()"
+        [attr.aria-label]="user().getFullName() || 'Ospite'"
         [attr.aria-expanded]="isUserMenuOpen()"
         aria-haspopup="menu"
         (click)="toggleUserMenu()"
       >
-        {{ user().getFullName() }}
+        {{ user().getFullName() || 'Ospite' }}
       </button>
       @if (isUserMenuOpen()) {
         <div class="user-dropdown" role="menu">
@@ -89,7 +97,7 @@
             role="button"
             aria-label="Aiuto"
             title="Aiuto"
-            (click)="help.set({page: 'main', title: 'Pagina principale'})">
+            (click)="help.set({page: 'main', title: 'Pagina principale'}); closeOverlays();">
             <span aria-hidden="true">?</span>
             Guida
           </button>
@@ -112,13 +120,25 @@
             Informazioni
           </button>
           <hr role="separator" />
-          <button id="logout_button" 
-            type="button" 
-            role="menuitem" 
-            (click)="logout()">
-            <span aria-hidden="true">⎋</span>
-            Esci
-          </button>
+          @if (user().getId()) {
+            <button id="logout_button"
+              type="button"
+              role="menuitem"
+              (click)="logout()">
+              <span aria-hidden="true">⎋</span>
+              Esci
+            </button>
+          } @else {
+            <button
+              id="login_button"
+              type="button"
+              role="menuitem"
+              aria-label="Entra"
+              routerLink="/welcome">
+              <span aria-hidden="true">↪</span>
+              Entra
+            </button>
+          }
         </div>
       }
     </div>
@@ -204,3 +224,5 @@
     <img src="assets/loading.gif" alt="Caricamento in corso..." />
   </div>
 }
+
+<app-splash-dialog #mainSplash defaultMessage="Errore durante l'autenticazione automatica. Si prega di rieffettuare il login"></app-splash-dialog>

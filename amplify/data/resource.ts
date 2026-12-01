@@ -133,11 +133,22 @@ const sendEmail = a
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(sendEmailFn))
 
+const sendAdminEmail = a
+    .query()
+    .arguments({
+      replyTo: a.string().required(),
+      subject: a.string().required(),
+      message: a.string().required(),
+      operation: a.string()
+    })
+    .returns(a.ref('EmailResponse'))
+    .authorization((allow) => [allow.guest()])
+    .handler(a.handler.function(sendEmailFn))
 
 const getTableCount = a.query()
   .returns(a.integer())
   .handler(a.handler.function(getTableCountFn))
-  .authorization(allow => allow.authenticated())
+  .authorization(allow => [allow.guest(), allow.authenticated()])
 
 const reportClientError = a.mutation()
   .arguments({
@@ -233,6 +244,7 @@ const schema = a.schema({
 
   EmailResponse,
   sendEmail,
+  sendAdminEmail,
   
   WebSearchResult,
   WebSearchResponse,

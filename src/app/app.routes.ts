@@ -100,6 +100,13 @@ export const routes: Routes = [
 							import('./admin/users/users.component').then(
 								({ UsersComponent }) => UsersComponent
 							)
+					},
+					{
+						path: 'publication-requests',
+						loadComponent: () =>
+							import('./admin/publication-requests/publication-requests.component').then(
+								({ PublicationRequestsComponent }) => PublicationRequestsComponent
+							)
 					}
 				]
 			},

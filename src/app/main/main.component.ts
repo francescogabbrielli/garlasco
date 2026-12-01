@@ -1,4 +1,4 @@
-import { Component, computed, HostListener, inject, OnDestroy, signal, effect, untracked } from '@angular/core';
+import { Component, computed, HostListener, inject, OnDestroy, signal, effect, untracked, ViewChild } from '@angular/core';
 import { DataService } from '../data.service';
 import { EscapeStack } from '../escape-stack.service';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -9,6 +9,7 @@ import { HelpPopupComponent } from './help-popup/help-popup.component';
 import { ContactFormComponent } from './contact-form/contact-form.component';
 import { BotChatComponent } from './bot-chat/bot-chat.component';
 import { NotificationMenuComponent } from '../notifications/notification-menu.component';
+import { SplashDialogComponent } from '../ui/splash-dialog/splash-dialog.component';
 
 const DEFAULT_EXCLUDE_OVERLAYS = {
   notifications: false,
@@ -26,7 +27,8 @@ const DEFAULT_EXCLUDE_OVERLAYS = {
     HelpPopupComponent,
     ContactFormComponent,
     BotChatComponent,
-    NotificationMenuComponent
+    NotificationMenuComponent,
+    SplashDialogComponent
   ],
   templateUrl: './main.component.html',
   styleUrl: './main.component.css',
@@ -36,6 +38,9 @@ export class MainComponent implements OnDestroy {
 
   private readonly escapeStack = inject(EscapeStack)
   private readonly dataService = inject(DataService)
+
+  @ViewChild('mainSplash')
+  private splash!:SplashDialogComponent;
 
   version = signal('0.0.0')
   appAuthor = signal('')
@@ -62,7 +67,7 @@ export class MainComponent implements OnDestroy {
   isDarkTheme = signal(this.hasManualTheme ? this.savedTheme === 'dark' : this.systemThemeQuery.matches)
 
   botChatOpened = signal(false)
-  tableCount = signal(0)
+  tableCount = signal("-")
 
   constructor() {
     this.applyTheme(this.isDarkTheme())
@@ -88,11 +93,12 @@ export class MainComponent implements OnDestroy {
       this.lastUpdate.set(new Date(p.lastUpdate).toLocaleDateString('it-IT'))
     })
       .then(() => this.userProfile.logIn())
-      .then(() => this.dataService.getTableCount())
-      .then(count => this.tableCount.set(count))
+      .then(() => this.dataService.getTableCount()) // does not depend on user anymore, can be moved elsewhere
+      .then(count => this.tableCount.set(count ? String(count) : "-"))
       // Additional initialization if needed
       .catch((error) => {
-        alert('Errore imprevisto durante il login: ' + error)
+        this.splash.show()
+        console.error("Errore durante il login automatico", error)
         this.logout(true)
       })
   }  
@@ -126,9 +132,8 @@ export class MainComponent implements OnDestroy {
   }
 
   logout(force = false): void {
+    this.closeOverlays()
     if (force || confirm('Sei sicuro di voler uscire? Tutte le operazioni non salvate andranno perse.')) {
-      this.isUserMenuOpen.set(false)
-      this.isNotificationsMenuOpen.set(false)
       this.userProfile.logOut()
       this.authenticator.signOut()
     }

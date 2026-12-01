@@ -6,7 +6,7 @@ TODO: 0.3.0
 - review routes for admin/notifications &check;
 - define retention policy (ttl) for conversation data &check;
 - define AI rate limits &check;
-- better management of user disconnected
+- guest access & better management of user disconnected &check;
 
 TODO: 0.2.3
 -----------
@@ -46,7 +46,7 @@ TODO: 0.2.0
 - create dark theme & link to system theme &check;
 - tune dark theme:
     - maps+places &check;
-    - authenticator (maybe next) &cross;
+    - authenticator &cross; (done in 0.3.0)
     - website (event list, main menu, etc) &check;
     - material &check;
 - splash message &check;
@@ -66,7 +66,7 @@ TODO: 0.1.4
 - add version history &check;
 - fix & generalise esc key precedence &check;
 - AI usage:
-    - set rate limits &cross; (maybe next)
+    - set rate limits &cross; (done in 0.3.x)
     - manage remote errors &check; (needs improvements)
     - truncate output (time & length) &check;
 - improve mail templates and mailing backend &check;

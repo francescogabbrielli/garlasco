@@ -152,7 +152,7 @@ export class UserProfileService {
   }
 
   /**
-   * To be called after the user has logged in, to fetch and cache the user attributes and groups
+   * Fetches and caches the signed-in user's profile; unauthenticated visitors remain guests.
    * 
    * TODO: store user data in local storage to avoid fetching it on every page load?
    * 
@@ -165,15 +165,14 @@ export class UserProfileService {
 
     //console.log('Fetching user attributes and auth session...')
 
-    let attributes: Partial<Record<UserAttributeKey, string>> = {}
-    let authSession: any
+    const authSession = await fetchAuthSession()
+    if (!authSession.tokens?.idToken) {
+      return this.user()
+    }
 
-    [attributes, authSession] = await Promise.all([
-        fetchUserAttributes(),
-        fetchAuthSession()
-      ]);
+    const attributes = await fetchUserAttributes()
 
-    const groups = authSession.tokens?.idToken?.payload['cognito:groups']
+    const groups = authSession.tokens.idToken.payload['cognito:groups']
 
     this.user.set(new UserData(
       attributes,
@@ -197,12 +196,11 @@ export class UserProfileService {
     })
   }
 
-  async sendAdminEmail(subject: string, message:string): Promise<{ data: any, errors?: GraphQLFormattedError[] }> {
-    return client.queries.sendEmail({
-      replyTo: `${this.user().getName()} ${this.user().getSurname()} <${this.user().getEmail()}>`,
-      subject,
-      message
-    })
+  async sendAdminEmail(subject: string, message:string, email: string | undefined = undefined): Promise<{ data: any, errors?: GraphQLFormattedError[] }> {
+    const replyTo = email || `${this.user().getName()} ${this.user().getSurname()} <${this.user().getEmail()}>`
+    const query = email ? client.queries.sendAdminEmail : client.queries.sendEmail
+    const authMode = email ? 'iam' : 'userPool'
+    return query({ replyTo, subject, message }, { authMode })
   }
 
 }
