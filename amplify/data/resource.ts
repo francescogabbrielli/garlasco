@@ -19,6 +19,7 @@ import { reportClientErrorFn } from '../functions/report-client-error/resource';
 import { createBotEventFn } from '../functions/create-bot-event/resource';
 import { searchEventsByPersonFn } from '../functions/search-events-by-person/resource';
 import { sendNotificationFn } from '../functions/send-notification/resource';
+import { publicationRequestNotificationFn } from '../functions/publication-request-notification/resource';
 import { recordBedrockUsageFn } from '../functions/record-bedrock-usage/resource';
 import { AppNotification } from './models';
 
@@ -37,6 +38,8 @@ const sendAppNotification = a.mutation()
   .arguments({
     recipientId: a.string(),
     sendToAll: a.boolean().required(),
+    sendToAdmins: a.boolean(),
+    idempotencyKey: a.string(),
     title: a.string().required(),
     message: a.string().required(),
     link: a.string()
@@ -262,7 +265,8 @@ const schema = a.schema({
 }).authorization(allow => [
   allow.resource(createBotEventFn).to(['query', 'mutate']),
   allow.resource(searchEventsByPersonFn).to(['query']),
-  allow.resource(sendNotificationFn).to(['mutate'])
+  allow.resource(sendNotificationFn).to(['mutate']),
+  allow.resource(publicationRequestNotificationFn).to(['query', 'mutate'])
 ]);
 
 export type Schema = ClientSchema<typeof schema>;

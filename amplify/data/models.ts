@@ -148,7 +148,7 @@ export const Hypothesis = a.model({
 })
   .authorization(hypothesisPermissions)
   .secondaryIndexes((index) => [
-    index('eventId').sortKeys(['eventRelevance'])
+    index('eventId').sortKeys(['name'])
   ])
 
 export const HypothesisPerson = a.model(

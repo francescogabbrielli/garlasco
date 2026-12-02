@@ -8,6 +8,15 @@
         <div>
             <p class="heading-note">Ipotesi, correlazioni e pattern, in un'unica vista.</p>
             <div class="context-controls">
+                @if (selectedHypothesis()) {
+                <button 
+                    class="context-button" 
+                    type="button" 
+                    aria-label="Pubblica ipotesi" 
+                    title="Pubblica ipotesi"
+                    (click)="publishHypothesis()">🚀</button>
+
+                }
                 @if (userService.user().editEnabled()) {
                 <button 
                     class="context-button" 
@@ -115,3 +124,5 @@
     }}
     
 </main>
+
+<app-splash-dialog #splash defaultMessage="Operazione conclusa"></app-splash-dialog>

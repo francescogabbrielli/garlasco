@@ -43,7 +43,7 @@ describe('send-notification handler', () => {
     vi.clearAllMocks();
   });
 
-  it('fans broadcasts out once per active user and supports a specific active user', async () => {
+  it('supports all-user, admin-only, and specific-user targets with idempotent retries', async () => {
     for (const [key, value] of Object.entries({
       AWS_ACCESS_KEY_ID: 'access-key',
       AWS_SECRET_ACCESS_KEY: 'secret-key',
@@ -66,8 +66,9 @@ describe('send-notification handler', () => {
     const create = vi.fn().mockImplementation(async (notification: { recipientId: string }) => ({
       data: { id: notification.recipientId }
     }));
+    const get = vi.fn();
     const client = {
-      models: { AppNotification: { create } }
+      models: { AppNotification: { create, get } }
     } as unknown as Client<Schema>;
     generateClient.mockReturnValue(client);
 
@@ -104,9 +105,52 @@ describe('send-notification handler', () => {
     })).resolves.toEqual({ sent: 1 });
     expect(create.mock.calls.at(-1)?.[0].recipientId).toBe('user-2');
 
+    cognitoSend.mockReset().mockResolvedValue({
+      Users: [activeUser('admin-1'), activeUser('admin-2')]
+    });
+    const adminCreateCount = create.mock.calls.length;
+    await expect(invokeHandler({
+      sendToAll: false,
+      sendToAdmins: true,
+      title: 'Nuova richiesta',
+      message: 'Richiesta da revisionare',
+      link: '/admin/publication-requests'
+    })).resolves.toEqual({ sent: 2 });
+    expect(cognitoSend).toHaveBeenCalledTimes(1);
+    expect(cognitoSend.mock.calls[0][0].input).toMatchObject({ GroupName: 'Admin' });
+    expect(create.mock.calls.slice(adminCreateCount).map(([notification]) => notification.recipientId))
+      .toEqual(['admin-1', 'admin-2']);
+
+    cognitoSend.mockReset().mockResolvedValue({ Users: [activeUser('admin-1')] });
+    create.mockResolvedValueOnce({ errors: [{ message: 'record already exists' }] });
+    get.mockResolvedValueOnce({
+      data: {
+        recipientId: 'admin-1',
+        title: 'Nuova richiesta',
+        message: 'Richiesta da revisionare',
+        link: '/admin/publication-requests'
+      }
+    });
+    await expect(invokeHandler({
+      sendToAll: false,
+      sendToAdmins: true,
+      idempotencyKey: 'publication-request:request-1',
+      title: 'Nuova richiesta',
+      message: 'Richiesta da revisionare',
+      link: '/admin/publication-requests'
+    })).resolves.toEqual({ sent: 0 });
+    expect(create.mock.calls.at(-1)?.[0].id).toMatch(/^notification-/);
+    expect(get).toHaveBeenCalledWith({ id: create.mock.calls.at(-1)?.[0].id });
+
     await expect(invokeHandler({
       sendToAll: false,
       title: 'Destinatario mancante',
+      message: 'Non deve essere inviato'
+    })).rejects.toThrow('Specify exactly one notification target');
+    await expect(invokeHandler({
+      sendToAll: true,
+      sendToAdmins: true,
+      title: 'Target non valido',
       message: 'Non deve essere inviato'
     })).rejects.toThrow('Specify exactly one notification target');
   });

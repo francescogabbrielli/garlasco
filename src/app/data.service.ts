@@ -337,7 +337,7 @@ export class DataService {
     const hypotheses: Hypothesis[] = []
     let nextToken: string | null | undefined
     do {
-      const { data, errors, nextToken: token } = await client.models.Hypothesis.listHypothesisByEventIdAndEventRelevance(
+      const { data, errors, nextToken: token } = await client.models.Hypothesis.listHypothesisByEventIdAndName(
         { eventId: eventId },
         { 
           sortDirection: "DESC",
@@ -348,7 +348,7 @@ export class DataService {
       hypotheses.push(...data)
       nextToken = token
     } while (nextToken)
-    return hypotheses.sort((a, b) => (a.name.localeCompare(b.name)))
+    return hypotheses
   }
 
   async loadPublishedHypotheses(): Promise<PublishedHypothesis[]> {
@@ -422,6 +422,11 @@ export class DataService {
       await client.models.HypothesisPerson.delete({ id })
     }
   }
+
+
+  // ──────────────────────────────────────────────────────────────
+  //  Hypothesis Publication
+  // ──────────────────────────────────────────────────────────────
 
   async submitPublicationRequest(hypothesisId: string): Promise<void> {
     const { errors } = await client.models.PublicationRequest.create({ hypothesisId } as any)

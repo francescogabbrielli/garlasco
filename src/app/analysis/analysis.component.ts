@@ -10,6 +10,8 @@ import { PersonCaseEvent } from '../forms/case-mask/case-mask.component';
 
 import { HypothesisMaskComponent } from './hypothesis-mask/hypothesis-mask.component';
 import { HypothesisListComponent } from './hypothesis-list/hypothesis-list.component';
+import { NotificationService } from '../notifications/notification.service';
+import { SplashDialogComponent } from '../ui/splash-dialog/splash-dialog.component';
 
 type Hypothesis = Schema['Hypothesis']['type']
 type Person = Schema['Person']['type']
@@ -17,7 +19,7 @@ type Event = Schema['Event']['type']
 
 @Component({
   selector: 'app-analysis',
-  imports: [HypothesisListComponent, HypothesisMaskComponent],
+  imports: [HypothesisListComponent, HypothesisMaskComponent, SplashDialogComponent],
   templateUrl: './analysis.component.html',
   styleUrl: './analysis.component.css',
 })
@@ -27,6 +29,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   userService = inject(UserProfileService)
   dataService = inject(DataService)
+  notificationService = inject(NotificationService)
   escapeStack = inject(EscapeStack)
   main = inject(MainComponent)
 
@@ -40,6 +43,9 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   @ViewChild('list')
   private list!:HypothesisListComponent
+
+  @ViewChild('splash')
+  private splash!:SplashDialogComponent
 
   readonly popupStatus = {
     open: signal(false),
@@ -105,6 +111,15 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   createNewHypothesis() {
     this.openPopup()
+  }
+
+  publishHypothesis() {
+    const id = this.selectedHypothesis()?.id
+    if (id) {
+      this.dataService.submitPublicationRequest(id)
+        .then(() => this.splash.show("🚀 Richiesta di pubblicazione inviata correttamente!"))
+        .catch(error => this.splash.show(error))
+    }
   }
 
   openPopup(edit: Hypothesis | null = null) {

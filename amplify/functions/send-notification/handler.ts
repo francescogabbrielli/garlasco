@@ -1,4 +1,5 @@
 import { env } from 'process';
+import { createHash } from 'node:crypto';
 import type { AppSyncResolverHandler } from 'aws-lambda';
 import {
   CognitoIdentityProviderClient,
@@ -71,13 +72,16 @@ function isActiveAppUser(user: UserType): boolean {
   return user.Enabled === true && user.UserStatus === 'CONFIRMED' && Boolean(getUserSub(user));
 }
 
-async function findRecipients(targetUserId?: string): Promise<string[]> {
+async function findRecipients(
+  targetUserId?: string,
+  targetGroups: readonly string[] = groups
+): Promise<string[]> {
   const userPoolId = env['AUTH_USERPOOL_ID'];
   if (!userPoolId) throw new Error('Missing required environment variable: AUTH_USERPOOL_ID');
 
   const recipients = new Set<string>();
 
-  for (const group of groups) {
+  for (const group of targetGroups) {
     let nextToken: string | undefined;
     do {
       const response = await cognito.send(new ListUsersInGroupCommand({
@@ -125,39 +129,91 @@ function normalizeLink(value: unknown): string | undefined {
   return value;
 }
 
+function normalizeIdempotencyKey(value: unknown): string | undefined {
+  if (value == null || value === '') return undefined;
+  if (typeof value !== 'string' || value.trim().length === 0 || value.length > 256) {
+    throw new Error('Invalid idempotency key: expected non-empty text of at most 256 characters.');
+  }
+  return value.trim();
+}
+
+function getNotificationId(idempotencyKey: string, recipientId: string): string {
+  const hash = createHash('sha256')
+    .update(`${idempotencyKey}\u0000${recipientId}`)
+    .digest('hex');
+  return `notification-${hash}`;
+}
+
+async function createNotification(
+  client: DataClient,
+  recipientId: string,
+  title: string,
+  message: string,
+  link: string | undefined,
+  createdOn: string,
+  idempotencyKey: string | undefined
+): Promise<boolean> {
+  const id = idempotencyKey ? getNotificationId(idempotencyKey, recipientId) : undefined;
+  const { data, errors } = await client.models.AppNotification.create({
+    ...(id ? { id } : {}),
+    recipientId,
+    title,
+    message,
+    link,
+    createdOn
+  });
+
+  if (!errors?.length && data) return true;
+
+  if (id) {
+    const { data: existing, errors: lookupErrors } = await client.models.AppNotification.get({ id });
+    if (
+      !lookupErrors?.length &&
+      existing?.recipientId === recipientId &&
+      existing.title === title &&
+      existing.message === message &&
+      (existing.link ?? undefined) === link
+    ) {
+      return false;
+    }
+  }
+
+  throw new Error(`Unable to create notification: ${errors?.[0]?.message ?? 'no record was returned.'}`);
+}
+
 export const handler: AppSyncResolverHandler<Args, DispatchResult> = async event => {
   const { recipientId, sendToAll } = event.arguments;
   const targetUserId = typeof recipientId === 'string' ? recipientId.trim() : '';
+  const sendToAdmins = event.arguments.sendToAdmins === true;
 
-  if (typeof sendToAll !== 'boolean' || sendToAll === Boolean(targetUserId)) {
-    throw new Error('Specify exactly one notification target: a recipientId or sendToAll=true.');
+  if (
+    typeof sendToAll !== 'boolean' ||
+    (event.arguments.sendToAdmins != null && typeof event.arguments.sendToAdmins !== 'boolean') ||
+    Number(Boolean(targetUserId)) + Number(sendToAll) + Number(sendToAdmins) !== 1
+  ) {
+    throw new Error('Specify exactly one notification target: recipientId, sendToAll=true, or sendToAdmins=true.');
   }
 
   const title = normalizeText(event.arguments.title, 'title', 150);
   const message = normalizeText(event.arguments.message, 'message', 4000);
   const link = normalizeLink(event.arguments.link);
-  const recipients = await findRecipients(sendToAll ? undefined : targetUserId);
+  const idempotencyKey = normalizeIdempotencyKey(event.arguments.idempotencyKey);
+  const recipients = await findRecipients(
+    sendToAll || sendToAdmins ? undefined : targetUserId,
+    sendToAdmins ? ['Admin'] : groups
+  );
   const client = await getDataClient();
   const createdOn = new Date().toISOString();
   const batchSize = 10;
+  let sent = 0;
 
   for (let index = 0; index < recipients.length; index += batchSize) {
     const batch = recipients.slice(index, index + batchSize);
-    await Promise.all(batch.map(async recipient => {
-      const { data, errors } = await client.models.AppNotification.create({
-        recipientId: recipient,
-        title,
-        message,
-        link,
-        createdOn
-      });
-
-      if (errors?.length) {
-        throw new Error(`Unable to create notification: ${errors[0]?.message ?? 'unknown error'}`);
-      }
-      if (!data) throw new Error('Unable to create notification: no record was returned.');
-    }));
+    const created = await Promise.all(batch.map(recipient =>
+      createNotification(client, recipient, title, message, link, createdOn, idempotencyKey)
+    ));
+    sent += created.filter(Boolean).length;
   }
 
-  return { sent: recipients.length };
+  return { sent };
 };

@@ -1,7 +1,9 @@
 import { defineBackend } from '@aws-amplify/backend';
-import { CfnResource, Stack } from 'aws-cdk-lib';
+import { CfnResource, Duration, Stack } from 'aws-cdk-lib';
+import { CfnTable } from 'aws-cdk-lib/aws-dynamodb';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
-import { Function as LambdaFunction } from 'aws-cdk-lib/aws-lambda';
+import { CfnEventSourceMapping, Function as LambdaFunction, StartingPosition } from 'aws-cdk-lib/aws-lambda';
+import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { inferenceModelId } from './data/bots-defs';
@@ -16,6 +18,7 @@ import { reportClientErrorFn } from './functions/report-client-error/resource';
 import { createBotEventFn } from './functions/create-bot-event/resource';
 import { searchEventsByPersonFn } from './functions/search-events-by-person/resource';
 import { sendNotificationFn } from './functions/send-notification/resource';
+import { publicationRequestNotificationFn } from './functions/publication-request-notification/resource';
 import { searchWebFn } from './functions/tavily/search-web/resource';
 import { mapWebsiteFn } from './functions/tavily/map-website/resource';
 import { extractWebContentFn } from './functions/tavily/extract-web/resource';
@@ -39,6 +42,7 @@ const backend = defineBackend({
   createBotEventFn,
   searchEventsByPersonFn,
   sendNotificationFn,
+  publicationRequestNotificationFn,
   searchWebFn,
   mapWebsiteFn,
   extractWebContentFn,
@@ -47,6 +51,53 @@ const backend = defineBackend({
 })
 
 configureConversationRetention(backend.data);
+
+const publicationRequestsTable = backend.data.resources.tables['PublicationRequest'];
+const publicationRequestsTableCfn = publicationRequestsTable.node.defaultChild as CfnTable;
+publicationRequestsTableCfn.addPropertyOverride('StreamSpecification.StreamViewType', 'NEW_IMAGE');
+
+const publicationRequestNotificationFailures = new Queue(
+  Stack.of(publicationRequestsTable),
+  'PublicationRequestNotificationFailures',
+  { retentionPeriod: Duration.days(14) }
+);
+const publicationRequestNotificationLambda =
+  backend.publicationRequestNotificationFn.resources.lambda;
+const publicationRequestNotificationStreamArn = publicationRequestsTableCfn.attrStreamArn;
+
+publicationRequestNotificationLambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: [
+      'dynamodb:DescribeStream',
+      'dynamodb:GetRecords',
+      'dynamodb:GetShardIterator',
+      'dynamodb:ListStreams',
+    ],
+    resources: [`${publicationRequestsTable.tableArn}/stream/*`],
+  })
+);
+publicationRequestNotificationLambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['sqs:SendMessage'],
+    resources: [publicationRequestNotificationFailures.queueArn],
+  })
+);
+
+new CfnEventSourceMapping(Stack.of(publicationRequestsTable), 'PublicationRequestNotificationStream', {
+  eventSourceArn: publicationRequestNotificationStreamArn,
+  functionName: publicationRequestNotificationLambda.functionArn,
+  startingPosition: StartingPosition.TRIM_HORIZON,
+  batchSize: 10,
+  maximumRetryAttempts: 5,
+  maximumRecordAgeInSeconds: 86400,
+  functionResponseTypes: ['ReportBatchItemFailures'],
+  filterCriteria: {
+    filters: [{ pattern: JSON.stringify({ eventName: ['INSERT'] }) }],
+  },
+  destinationConfig: {
+    onFailure: { destination: publicationRequestNotificationFailures.queueArn },
+  },
+});
 
 const dailyAiUsageTable = backend.data.resources.tables['DailyAiUsage'];
 for (const toolFunction of [
@@ -182,6 +233,12 @@ backend.sendNotificationFn.resources.lambda.addToRolePolicy(
     resources: [userPoolArn],
   })
 )
+backend.publicationRequestNotificationFn.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['cognito-idp:ListUsers'],
+    resources: [userPoolArn],
+  })
+)
 
 // 5. Inject the User Pool ID into both Lambdas
 const userPoolId = backend.auth.resources.userPool.userPoolId;
@@ -197,8 +254,20 @@ backend.sendNotificationFn.resources.cfnResources.cfnFunction.addPropertyOverrid
   'Environment.Variables.AUTH_USERPOOL_ID',
   userPoolId
 )
+backend.publicationRequestNotificationFn.resources.cfnResources.cfnFunction.addPropertyOverride(
+  'Environment.Variables.AUTH_USERPOOL_ID',
+  userPoolId
+)
 
 // Permetti alla Lambda di invocare l'API GraphQL
 backend.data.resources.graphqlApi.grantQuery(backend.searchEventsByPersonFn.resources.lambda)
 backend.data.resources.graphqlApi.grantQuery(backend.createBotEventFn.resources.lambda)
 backend.data.resources.graphqlApi.grantMutation(backend.createBotEventFn.resources.lambda)
+backend.data.resources.graphqlApi.grantMutation(
+  backend.publicationRequestNotificationFn.resources.lambda,
+  'sendAppNotification'
+)
+backend.data.resources.graphqlApi.grantQuery(
+  backend.publicationRequestNotificationFn.resources.lambda,
+  'sendAdminEmail'
+)
