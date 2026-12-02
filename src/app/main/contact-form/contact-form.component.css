@@ -4,3 +4,9 @@
     gap: 1rem;
     margin-top: 1.5rem;
 }
+
+@media (max-width: 600px) {
+  .contact-form {
+    grid-template-columns: 1fr;
+  }
+}

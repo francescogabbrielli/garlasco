@@ -85,6 +85,7 @@ export class MainComponent implements OnDestroy {
   }
   
   ngOnInit(): void {
+    this.isLoading.set(true)
     import('../../../package.json').then((p) => {
       this.version.set(p.version)
       this.appAuthor.set(p.author.name)
@@ -101,7 +102,13 @@ export class MainComponent implements OnDestroy {
         console.error("Errore durante il login automatico", error)
         this.logout(true)
       })
+      .finally(() => this.isLoading.set(false))
   }  
+
+  username(): string {
+    const val = this.user().getFullName() || 'Ospite'
+    return this.isLoading() ? "..." : val
+  }
 
   toggleEdit(): void {
     this.closeOverlays()

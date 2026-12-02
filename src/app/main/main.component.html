@@ -78,12 +78,12 @@
       <button
         class="user-label"
         type="button"
-        [attr.aria-label]="user().getFullName() || 'Ospite'"
+        [attr.aria-label]="username()"
         [attr.aria-expanded]="isUserMenuOpen()"
         aria-haspopup="menu"
         (click)="toggleUserMenu()"
       >
-        {{ user().getFullName() || 'Ospite' }}
+        {{ username() }}
       </button>
       @if (isUserMenuOpen()) {
         <div class="user-dropdown" role="menu">

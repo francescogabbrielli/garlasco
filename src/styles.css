@@ -263,7 +263,7 @@ body {
     }
 
   .scrollable {
-      border: 1px inset var(--border);
+      /*border: 1px inset var(--border);*/
       border-radius: 3px;
       overflow-y: auto;
       padding: 0.4rem;
@@ -620,7 +620,7 @@ html[data-theme="dark"] {
   --page: #0e1011;
   --surface: #130c1f;
   --border: #46534e;
-  --highlight: #585a9f;
+  --highlight: #8067c7;
   /**--lowlight: #175c94; */
   --text: #d8d8c8;
   --text-muted: #8da39a;

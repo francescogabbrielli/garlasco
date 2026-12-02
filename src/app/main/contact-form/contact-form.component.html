@@ -1,6 +1,8 @@
 <div class="dialog-backdrop" (click)="closeDialog()">
+    
     <section class="dialog help-dialog" role="dialog" aria-modal="true" aria-labelledby="about-title"
         (click)="$event.stopPropagation()">
+
         <header>
             <div>
                 <p class="eyebrow">Contatti</p>
@@ -16,60 +18,64 @@
             </div>
         </header>
 
-        @if (sendError()) {
-          <span class="field-error">{{ sendError() }}</span>
-        }
+        <section class="mask">
 
-        <div class="scrollable">
+            @if (sendError()) {
+            <span class="mask-error">{{ sendError() }}</span>
+            }
 
-            <form class="contact-form" [formGroup]="contactForm" (ngSubmit)="submitEvent()" novalidate>
-                
-                @if (user()?.getId()) {
-                    <p class="form-field">Inviato come: <strong>{{ user()?.getEmail() }}</strong></p>
-                } @else {
+            <div class="scrollable">
+
+                <form class="contact-form" [formGroup]="contactForm" (ngSubmit)="submitEvent()" novalidate>
+                    
+                    @if (user()?.getId()) {
+                        <p class="form-field">Inviato come: <strong>{{ user()?.getEmail() }}</strong></p>
+                    } @else {
+                        <div class="form-field">
+                            <label for="email">E-mail</label>
+                            <input class="search-control" id="email" formControlName="email" required>
+                            @if (contactForm.controls.email.invalid && (contactForm.controls.email.touched || contactForm.controls.email.dirty)) {
+                            <span class="field-error">Specifica una e-mail valida.</span>
+                            }
+                        </div>
+                    }
+                    
                     <div class="form-field">
-                        <label for="email">E-mail</label>
-                        <input class="search-control" id="email" formControlName="email" required>
-                        @if (contactForm.controls.email.invalid && (contactForm.controls.email.touched || contactForm.controls.email.dirty)) {
-                        <span class="field-error">Specifica una e-mail valida.</span>
+                        <label for="event-type">Motivo</label>
+                        <select class="search-control" id="event-type" formControlName="reason" required>
+                        <option [ngValue]="null"></option>
+                        @for (reason of reasons; track reason) {
+                            <option [ngValue]="reason">{{ reason }}</option>
+                        }
+                        </select>
+                        @if (contactForm.controls.reason.invalid && (contactForm.controls.reason.touched || contactForm.controls.reason.dirty)) {
+                        <span class="field-error">Seleziona il motivo della richiesta.</span>
                         }
                     </div>
-                }
-                
-                <div class="form-field">
-                    <label for="event-type">Motivo</label>
-                    <select class="search-control" id="event-type" formControlName="reason" required>
-                    <option [ngValue]="null"></option>
-                    @for (reason of reasons; track reason) {
-                        <option [ngValue]="reason">{{ reason }}</option>
-                    }
-                    </select>
-                    @if (contactForm.controls.reason.invalid && (contactForm.controls.reason.touched || contactForm.controls.reason.dirty)) {
-                    <span class="field-error">Seleziona il motivo della richiesta.</span>
-                    }
-                </div>
 
-                <div class="form-field form-field-wide">
-                <label for="case-description">Messaggio</label>
-                <textarea class="search-control" id="case-description" rows="4" formControlName="message" required></textarea>
-                @if (contactForm.controls.message.invalid && (contactForm.controls.message.touched || contactForm.controls.message.dirty)) {
-                    <span class="field-error">Inserisci una descrizione.</span>
-                }
-                </div>
-                
-                <div class="actions-panel">
-                    <button class="action-button" type="submit" [disabled]="!user() || isSending()">
-                    @if (isSending()) {
-                        <span aria-hidden="true">⏳</span>
-                        Invio in corso...
-                    } @else {
-                        <span aria-hidden="true">➤</span>
-                        'Invia richiesta'
+                    <div class="form-field form-field-wide">
+                    <label for="case-description">Messaggio</label>
+                    <textarea class="search-control" id="case-description" rows="4" formControlName="message" required></textarea>
+                    @if (contactForm.controls.message.invalid && (contactForm.controls.message.touched || contactForm.controls.message.dirty)) {
+                        <span class="field-error">Inserisci una descrizione.</span>
                     }
-                    </button>
-                </div>                
-            </form>
-        </div>
+                    </div>
+                    
+                    <div class="actions-panel">
+                        <button class="action-button" type="submit" [disabled]="!user() || isSending()">
+                        @if (isSending()) {
+                            <span aria-hidden="true">⏳</span>
+                            Invio in corso...
+                        } @else {
+                            <span aria-hidden="true">➤</span>
+                            'Invia richiesta'
+                        }
+                        </button>
+                    </div>                
+                </form>
+            </div>
+
+        </section>
     
     </section>
 </div>
