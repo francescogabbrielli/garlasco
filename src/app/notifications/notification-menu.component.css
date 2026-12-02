@@ -1,7 +1,9 @@
 .notification-menu {
   position: relative;
+  /*button > span {
+    filter: hue-rotate(-24deg);
+  }*/
 }
-
 
 .notification-badge {
   position: absolute;

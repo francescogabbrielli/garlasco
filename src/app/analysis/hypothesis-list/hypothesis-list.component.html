@@ -8,11 +8,11 @@
     
     <ul class="hypothesis-grid">
         @for (item of list(); track item.id) {
-        <li>
+        <li #hypothesisItem [attr.data-hypothesis-id]="item.id">
             <app-hypothesis-card
                 [caseTitle]="event().name"
                 [hypothesis]="item"
-                [selected]="item === selectedItem()"
+                [selected]="item.id === selectedItem()?.id"
                 [people]="people()"
                 (clicked)="selectedItem.set(item); selected.emit(item)"
             ></app-hypothesis-card>

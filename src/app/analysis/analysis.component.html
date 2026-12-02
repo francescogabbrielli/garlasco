@@ -45,6 +45,7 @@
 
     <div class="hypotheses">
         <app-hypothesis-list
+            #list
             [people]="people()"
             [event]="event"
             (selected)="this.openPopup($event)"
@@ -64,8 +65,7 @@
             <header>
                 <div>
                     <p class="eyebrow">{{ selectedHypothesis() ? 'Modifica' : 'Creazione' }}</p>
-                    <h1 id="event-popup-title">
-                    {{ 'Ipotesi' }}
+                    <h1 id="event-popup-title">Ipotesi
                     @if (popupStatus.touched()) { <small>&nbsp;(*)</small> }
                     </h1>
                 </div>

@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { Schema } from '../../../amplify/data/resource';
 
 import { UserProfileService } from '../user-profile.service';
@@ -37,6 +37,9 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   isEditing = computed(() => this.userService.user().editEnabled())
 
   selectedHypothesis = signal<Hypothesis | null>(null)
+
+  @ViewChild('list')
+  private list!:HypothesisListComponent
 
   readonly popupStatus = {
     open: signal(false),
@@ -97,7 +100,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     if (event && event.personDeleted?.length) {
       this.people.update((list: Person[]) => list.filter(p => !event.personDeleted.includes(p.id)))
     }
-    this.loadColdCases()
+    this.list.update(event.case as Hypothesis)
   }
 
   createNewHypothesis() {
@@ -107,8 +110,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   openPopup(edit: Hypothesis | null = null) {
     if (this.popupStatus.open())
       return
-    if (edit)
-      this.selectedHypothesis.set(edit)
+    this.selectedHypothesis.set(edit)
     if (this.isEditing()) {
       this.offEscape = this.escapeStack.push(() => this.closePopup())
       console.log("OPEN", this.escapeStack.toString())

@@ -19,6 +19,7 @@ type SelectedActor = {
 export interface PersonCaseEvent {
   personSaved: Person[]
   personDeleted: string[]
+  case?: any
 }
 
 export abstract class CaseMaskComponent {

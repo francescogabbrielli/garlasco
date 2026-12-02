@@ -183,6 +183,7 @@ export class HypothesisMaskComponent extends CaseMaskComponent {
       this.saved.emit({
         personSaved: this.savedPeople(),
         personDeleted: this.deletedPeopleIds(),
+        case: saved
       })
     } catch (e) {
       this.setError(e instanceof Error ? e.message : 'Errore durante il salvataggio dell’ipotesi')

@@ -240,7 +240,7 @@ export class DataService {
         { coldCase: "true" },
         { nextToken }
       )
-      if (errors?.length) throw new Error('Errore nel caricamento dei casi freddi: ' + errors[0]?.message)
+      if (errors?.length) throw new Error('Errore nel caricamento dei "cold case": ' + errors[0]?.message)
       events.push(...data.filter(event => Boolean(event.coldCase)))
       nextToken = token
     } while (nextToken)
@@ -348,7 +348,7 @@ export class DataService {
       hypotheses.push(...data)
       nextToken = token
     } while (nextToken)
-    return hypotheses
+    return hypotheses.sort((a, b) => (a.name.localeCompare(b.name)))
   }
 
   async loadPublishedHypotheses(): Promise<PublishedHypothesis[]> {

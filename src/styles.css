@@ -228,6 +228,7 @@ body {
       color: var(--accent);
       font-size: 1rem;
       font-weight: 700;
+      font-variant-emoji: text;
     }
 
   .context-button:hover {
