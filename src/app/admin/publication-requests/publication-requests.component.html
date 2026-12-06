@@ -52,23 +52,69 @@
                 </span>
               }
             </div>
+
+            @if (statusOf(entry.request) === 'rejected' && entry.request.remarks) {
+              <div class="request-remarks">
+                <strong>Motivazione:</strong>
+                <p>{{ entry.request.remarks }}</p>
+              </div>
+            }
           </div>
 
           @if (statusOf(entry.request) === 'pending') {
+            @if (rejectingRequestId() === entry.request.id) {
+              <div class="rejection-panel">
+                <label [for]="'remarks-' + entry.request.id">Motivazione del rifiuto</label>
+                <textarea
+                  [id]="'remarks-' + entry.request.id"
+                  rows="3"
+                  [disabled]="!!updatingRequestId()"
+                  [ngModel]="rejectionRemarksFor(entry.request.id)"
+                  (ngModelChange)="setRejectionRemarks(entry.request.id, $event)"
+                  placeholder="Spiega perché la richiesta viene rifiutata"></textarea>
+                <div class="request-actions actions-panel">
+                  <button
+                    class="danger-button"
+                    type="button"
+                    [disabled]="!!updatingRequestId() || !rejectionRemarksFor(entry.request.id).trim()"
+                    (click)="review(entry, 'rejected')">
+                    {{ updatingRequestId() === entry.request.id ? 'In corso...' : 'Conferma rifiuto' }}
+                  </button>
+                  <button
+                    class="secondary-button"
+                    type="button"
+                    [disabled]="!!updatingRequestId()"
+                    (click)="cancelRejection(entry.request.id)">
+                    Annulla
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="request-actions actions-panel">
+                <button
+                  class="action-button"
+                  type="button"
+                  [disabled]="!!updatingRequestId() || !entry.hypothesis"
+                  (click)="review(entry, 'approved')">
+                  {{ updatingRequestId() === entry.request.id ? 'In corso...' : 'Pubblica' }}
+                </button>
+                <button
+                  class="danger-button"
+                  type="button"
+                  [disabled]="!!updatingRequestId()"
+                  (click)="rejectingRequestId.set(entry.request.id)">
+                  Rifiuta
+                </button>
+              </div>
+            }
+          } @else {
             <div class="request-actions actions-panel">
-              <button
-                class="action-button"
-                type="button"
-                [disabled]="!!updatingRequestId() || !entry.hypothesis"
-                (click)="review(entry, 'approved')">
-                {{ updatingRequestId() === entry.request.id ? 'In corso...' : 'Pubblica' }}
-              </button>
               <button
                 class="danger-button"
                 type="button"
                 [disabled]="!!updatingRequestId()"
-                (click)="review(entry, 'rejected')">
-                Rifiuta
+                (click)="deleteRequest(entry)">
+                {{ updatingRequestId() === entry.request.id ? 'In corso...' : 'Elimina' }}
               </button>
             </div>
           }

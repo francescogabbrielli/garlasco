@@ -340,7 +340,7 @@ export class DataService {
       const { data, errors, nextToken: token } = await client.models.Hypothesis.listHypothesisByEventIdAndName(
         { eventId: eventId },
         { 
-          sortDirection: "DESC",
+          sortDirection: "ASC",
           nextToken 
         }
       )
@@ -348,6 +348,7 @@ export class DataService {
       hypotheses.push(...data)
       nextToken = token
     } while (nextToken)
+
     return hypotheses
   }
 
@@ -428,8 +429,8 @@ export class DataService {
   //  Hypothesis Publication
   // ──────────────────────────────────────────────────────────────
 
-  async submitPublicationRequest(hypothesisId: string): Promise<void> {
-    const { errors } = await client.models.PublicationRequest.create({ hypothesisId } as any)
+  async submitPublicationRequest(hypothesisId: string, hypothesisName: string, eventName: string): Promise<void> {
+    const { errors } = await client.models.PublicationRequest.create({ hypothesisId, hypothesisName, eventName } as any)
     if (errors?.length) {
       throw new Error('Errore durante l’invio della richiesta di pubblicazione: ' + errors[0]?.message)
     }
@@ -466,6 +467,7 @@ export class DataService {
   async reviewPublicationRequest(
     requestId: string,
     decision: 'approved' | 'rejected',
+    remarks?: string,
   ): Promise<void> {
     const { data: request, errors } = await client.models.PublicationRequest.get({ id: requestId })
     if (errors?.length || !request) {
@@ -479,9 +481,17 @@ export class DataService {
     const { data: updated, errors: updateErrors } = await client.models.PublicationRequest.update({
       id: requestId,
       status: decision,
+      remarks: remarks?.trim() || undefined,
     })
     if (updateErrors?.length || !updated) {
       throw new Error('Errore nell’aggiornamento della richiesta: ' + (updateErrors?.[0]?.message ?? 'Richiesta non aggiornata'))
+    }
+  }
+
+  async deletePublicationRequest(requestId: string): Promise<void> {
+    const { errors } = await client.models.PublicationRequest.delete({ id: requestId })
+    if (errors?.length) {
+      throw new Error('Errore durante l’eliminazione della richiesta: ' + errors[0]?.message)
     }
   }
 

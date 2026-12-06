@@ -14,7 +14,6 @@ import { LogService } from '../../log.service';
 type Hypothesis = Schema['Hypothesis']['type']
 type Person = Schema['Person']['type']
 type Event = Schema['Event']['type']
-type Coordinates = Schema['Coordinates']['type']
 
 @Component({
   selector: 'app-hypothesis-mask',
@@ -32,7 +31,6 @@ export class HypothesisMaskComponent extends CaseMaskComponent {
   hypothesis = input<Hypothesis | null>(null)
 
   saved = output<PersonCaseEvent>()
-  deleted = output<string>()
   modified = output<boolean>()
 
   submitError = model('')
@@ -202,23 +200,17 @@ export class HypothesisMaskComponent extends CaseMaskComponent {
     try {
       await this.dataService.deleteHypothesis(id, this.loadedActorsIds)
       await this.splash.show('Ipotesi eliminata!')
-      this.deleted.emit(id)
+      this.saved.emit({
+        personSaved: this.savedPeople(),
+        personDeleted: this.deletedPeopleIds(),
+        case: this.hypothesis(),
+        deleted: true
+      })
     } catch (e) {
       this.setError(e instanceof Error ? e.message : 'Errore durante l’eliminazione.')
       this.logService.report(e)
     } finally {
       this.isSaving.set(false)
-    }
-  }
-
-  async submitForPublication(): Promise<void> {
-    const id = this.hypothesis()?.id
-    if (!id) return
-    try {
-      await this.dataService.submitPublicationRequest(id)
-      await this.splash.show('Richiesta di pubblicazione inviata!')
-    } catch (e) {
-      this.setError(e instanceof Error ? e.message : 'Errore durante l’invio della richiesta.')
     }
   }
 

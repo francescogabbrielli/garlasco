@@ -17,14 +17,13 @@ async function streamToString(stream: any): Promise<string> {
     });
 }
 
-/** TO IMPLEMENT IN PLACE OF NAMED PARAMETERS */
+/** TODO: IMPLEMENT IN PLACE OF NAMED PARAMETERS */
 export interface EmailData {
     to?: string,
     replyTo?: string,
     subject: string,
     body: string,
     adminData?: AdminData
-
 }
 
 export interface AdminData {
@@ -32,21 +31,25 @@ export interface AdminData {
     message?: string
 }
 
-export async function loadEmailBody(template: string, emailField: string, title: string, website: string, salutation: string | undefined = undefined) {
+export async function loadEmailBody(template: string, params: Record<string, string>) {
 
     const s3command = new GetObjectCommand({
         Bucket: env.TEMPLATES_BUCKET_NAME,
         Key: `mail/${template}.html`
     });
 
-    const matchEmail = emailField.match(EMAIL_PATTERN)
+    const email = params['email']
+    if (!email)
+        throw new Error("Email should be specified as a parameter when loading template '" + template + "'")
+    
+    const matchEmail = email.match(EMAIL_PATTERN)
     const s3response = await s3Client.send(s3command)
-    const body = await streamToString(s3response.Body)
+    let body = await streamToString(s3response.Body)
+    params['salutation'] = params['salutation'] || (matchEmail ? matchEmail[1].trim() : email)
+    params['email'] = matchEmail ? matchEmail[2].trim() : email
+    for(const key in params)
+        body = body.replaceAll('${' + key+ '}', params[key])
     return body
-        .replace('${given_name}', salutation || (matchEmail ? matchEmail[1].trim() : emailField))
-        .replace('${email}', matchEmail ? matchEmail[2].trim() : emailField)
-        .replaceAll('${siteTitle}', title)
-        .replaceAll('${website}', website)
 }
 
 function isSameEmail(email1: string, email2: string) {
@@ -65,8 +68,12 @@ export async function sendEmail(to: string | undefined, replyTo: string | undefi
         if (!replyTo)
             throw new Error("Reply-to address is required when sending to the admin email!");
         return sendEmailInternal(adminEmail, replyTo, subject, body)
-            .then(() => loadEmailBody('request', replyTo, pkg.displayName, pkg.website))
-            .then((requestBody) => sendEmailInternal(replyTo, undefined, "La tua richiesta è stata ricevuta: " + subject, requestBody))
+            .then(() => loadEmailBody('request', {
+                email: replyTo, 
+                siteTitle: pkg.displayName,
+                website: pkg.website
+            }))
+            .then((requestBody) => sendEmailInternal(replyTo, undefined, "La tua richiesta è stata ricevuta [" + subject + "]", requestBody))
     }
 
     if (!adminData) {

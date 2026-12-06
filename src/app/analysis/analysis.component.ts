@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, Signal, signal, ViewChild } from '@angular/core';
 import { Schema } from '../../../amplify/data/resource';
 
 import { UserProfileService } from '../user-profile.service';
@@ -12,6 +12,7 @@ import { HypothesisMaskComponent } from './hypothesis-mask/hypothesis-mask.compo
 import { HypothesisListComponent } from './hypothesis-list/hypothesis-list.component';
 import { NotificationService } from '../notifications/notification.service';
 import { SplashDialogComponent } from '../ui/splash-dialog/splash-dialog.component';
+import { FullHypothesis } from './full-hypothesis';
 
 type Hypothesis = Schema['Hypothesis']['type']
 type Person = Schema['Person']['type']
@@ -39,7 +40,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   isEditing = computed(() => this.userService.user().editEnabled())
 
-  selectedHypothesis = signal<Hypothesis | null>(null)
+  selectedHypothesis = signal<FullHypothesis | null>(null)
 
   @ViewChild('list')
   private list!:HypothesisListComponent
@@ -106,29 +107,27 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     if (event && event.personDeleted?.length) {
       this.people.update((list: Person[]) => list.filter(p => !event.personDeleted.includes(p.id)))
     }
-    this.list.update(event.case as Hypothesis)
+    this.list.update(event.case as Hypothesis, event.deleted)
   }
 
   createNewHypothesis() {
     this.openPopup()
   }
 
-  publishHypothesis() {
-    const id = this.selectedHypothesis()?.id
+  async publishHypothesis() {
+    const id = this.selectedHypothesis()?.hypothesis.id
     if (id) {
-      this.dataService.submitPublicationRequest(id)
+      this.dataService.submitPublicationRequest(id, this.selectedHypothesis()!.hypothesis.name, this.selectedEvent()!.name)
+        .then(() => this.list.update(this.selectedHypothesis()?.hypothesis))
         .then(() => this.splash.show("🚀 Richiesta di pubblicazione inviata correttamente!"))
         .catch(error => this.splash.show(error))
     }
   }
 
-  openPopup(edit: Hypothesis | null = null) {
-    if (this.popupStatus.open())
-      return
-    this.selectedHypothesis.set(edit)
-    if (this.isEditing()) {
+  openPopup(data: FullHypothesis | null = null) {
+    this.selectedHypothesis.set(data)
+    if (!this.popupStatus.open() && this.isEditing()) {
       this.offEscape = this.escapeStack.push(() => this.closePopup())
-      console.log("OPEN", this.escapeStack.toString())
       this.popupStatus.toggle(true)
     }
   }

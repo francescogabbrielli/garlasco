@@ -2,7 +2,7 @@ TODO: 0.3.0
 -----------
 - implement notification system &check;
 - notify user after import & always show latest import results &check;
-- hypothesis publication &hellip;
+- hypothesis publication &check;
 - review routes for admin/notifications &check;
 - define retention policy (ttl) for conversation data &check;
 - define AI rate limits &check;

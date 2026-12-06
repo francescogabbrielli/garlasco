@@ -92,12 +92,48 @@
   gap: .5rem;
 }
 
+.rejection-panel {
+  display: grid;
+  flex: none;
+  width: 18rem;
+  gap: .5rem;
+}
+
+.rejection-panel label {
+  color: var(--text);
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.rejection-panel textarea {
+  width: 100%;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.request-remarks {
+  margin-top: .75rem;
+  padding: .65rem;
+  border-left: 3px solid #b83b3b;
+  background: color-mix(in srgb, #b83b3b 8%, var(--surface));
+  font-size: .85rem;
+}
+
+.request-remarks p {
+  margin: .25rem 0 0;
+  white-space: pre-wrap;
+}
+
 @media (max-width: 650px) {
   .request-card {
     flex-direction: column;
   }
 
   .request-actions {
+    width: 100%;
+  }
+
+  .rejection-panel {
     width: 100%;
   }
 }

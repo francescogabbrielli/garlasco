@@ -75,6 +75,7 @@ describe('MainComponent', () => {
     fixture = TestBed.createComponent(MainComponent);
     fixture.detectChanges();
     await fixture.componentInstance.ngOnInit();
+    fixture.componentInstance.isLoading.set(false);
     fixture.detectChanges();
   });
 

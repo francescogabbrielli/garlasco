@@ -179,18 +179,18 @@ export const PublicationRequest = a.model({
   hypothesis: a.belongsTo('Hypothesis', 'hypothesisId'),
   status: a.ref('RequestStatus').authorization((allow) => [
     allow.owner().to(['read']),
-    allow.group('Admin'),
-    //allow.resource('submitPublicationRequest')),
+    allow.group('Admin')
   ]),
   remarks: a.string().authorization((allow) => [
     allow.owner().to(['read']),
-    allow.group('Admin'),
-    //allow.resource('submitPublicationRequest'))
+    allow.group('Admin')
   ]),
-})
-  .authorization((allow) => [
+
+  eventName: a.string().required(),
+  hypothesisName: a.string().required()
+}).authorization(allow => [
     allow.owner().to(['read', 'create']),
-    allow.group('Admin'),
+    allow.group('Admin')
   ])
 
 export const AppNotification = a.model({

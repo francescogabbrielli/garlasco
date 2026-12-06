@@ -4,6 +4,7 @@ import { DataService } from '../../data.service';
 import { Schema } from '../../../../amplify/data/resource';
 
 import { HypothesisCardComponent } from '../hypothesis-card/hypothesis-card.component';
+import { FullHypothesis } from '../full-hypothesis';
 
 type Hypothesis = Schema['Hypothesis']['type']
 type Event = Schema['Event']['type']
@@ -21,10 +22,10 @@ export class HypothesisListComponent {
 
   event = input.required<Event>()
   people = input.required<Person[]>()
-  selected = output<Hypothesis>()
-  selectedItem = model<Hypothesis | null>(null)
+  selected = output<FullHypothesis | null>()
+  selectedItem = model<FullHypothesis | null>(null)
 
-  list = signal<Hypothesis[]>([])
+  list = signal<FullHypothesis[]>([])
 
   @ViewChildren('hypothesisItem') 
   private hypothesisItems?: QueryList<ElementRef<HTMLLIElement>>
@@ -37,7 +38,7 @@ export class HypothesisListComponent {
 
     // scroll to selected item
     afterRenderEffect(() => {
-      const selectedId = this.selectedItem()?.id
+      const selectedId = this.selectedItem()?.hypothesis.id
       this.list()
       if (!selectedId) return
 
@@ -62,7 +63,7 @@ export class HypothesisListComponent {
 
       this.dataService.loadHypotheses(eventId).then(hypotheses => {
         if (version === this.loadVersion) 
-          this.list.set(hypotheses)
+          this.list.set(hypotheses.map(h => new FullHypothesis(h)))
       }).catch(error => {
         if (version === this.loadVersion)
           console.error('Impossibile caricare le ipotesi per il caso selezionato.', error)
@@ -73,10 +74,32 @@ export class HypothesisListComponent {
     })
   }
 
-  update(hypothesis: Hypothesis | null) {
-    console.log("UPDATING", hypothesis)
-    this.selectedItem.set(hypothesis)
-    this.triggerUpdate.update(n => n+1)
+  onClick(item: FullHypothesis | null) {
+    this.selectedItem.set(item)
+    this.selected.emit(item)
+  }
+
+  update(hypothesis: Hypothesis | undefined | null, deleted: boolean = false) {
+    if (!hypothesis) {
+      this.selectedItem.set(null)
+    } else if (deleted) {
+      this.selectedItem.set(null)
+      this.list.update(l => l.filter(record => record.hypothesis.id === hypothesis.id))
+      this.onClick(null)
+    } else {
+      const newData = new FullHypothesis(hypothesis) //force refresh
+      let isNew = true
+      const tempList = this.list().map(record => {
+        if (record.hypothesis.id === hypothesis.id) {
+          isNew = false
+          return newData
+        }
+        return record
+      })
+      this.list.set(isNew ? [...tempList, newData] : tempList)
+      this.onClick(newData)
+    }
+    //this.triggerUpdate.update(n => n+1)
   }
 
 }

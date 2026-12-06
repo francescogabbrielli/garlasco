@@ -1,6 +1,5 @@
 import { defineBackend } from '@aws-amplify/backend';
 import { CfnResource, Duration, Stack } from 'aws-cdk-lib';
-import { CfnTable } from 'aws-cdk-lib/aws-dynamodb';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { CfnEventSourceMapping, Function as LambdaFunction, StartingPosition } from 'aws-cdk-lib/aws-lambda';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
@@ -53,18 +52,19 @@ const backend = defineBackend({
 configureConversationRetention(backend.data);
 
 const publicationRequestsTable = backend.data.resources.tables['PublicationRequest'];
-const publicationRequestsTableCfn = publicationRequestsTable.node.defaultChild as CfnTable;
-publicationRequestsTableCfn.addPropertyOverride('StreamSpecification.StreamViewType', 'NEW_IMAGE');
+const publicationRequestNotificationStreamArn = publicationRequestsTable.tableStreamArn;
+if (!publicationRequestNotificationStreamArn) {
+  throw new Error('DynamoDB Streams are not enabled for the PublicationRequest table.');
+}
 
+const publicationRequestNotificationLambda =
+  backend.publicationRequestNotificationFn.resources.lambda;
+const publicationRequestNotificationStack = Stack.of(publicationRequestNotificationLambda);
 const publicationRequestNotificationFailures = new Queue(
-  Stack.of(publicationRequestsTable),
+  publicationRequestNotificationStack,
   'PublicationRequestNotificationFailures',
   { retentionPeriod: Duration.days(14) }
 );
-const publicationRequestNotificationLambda =
-  backend.publicationRequestNotificationFn.resources.lambda;
-const publicationRequestNotificationStreamArn = publicationRequestsTableCfn.attrStreamArn;
-
 publicationRequestNotificationLambda.addToRolePolicy(
   new PolicyStatement({
     actions: [
@@ -83,7 +83,7 @@ publicationRequestNotificationLambda.addToRolePolicy(
   })
 );
 
-new CfnEventSourceMapping(Stack.of(publicationRequestsTable), 'PublicationRequestNotificationStream', {
+new CfnEventSourceMapping(publicationRequestNotificationStack, 'PublicationRequestNotificationStream', {
   eventSourceArn: publicationRequestNotificationStreamArn,
   functionName: publicationRequestNotificationLambda.functionArn,
   startingPosition: StartingPosition.TRIM_HORIZON,
@@ -92,7 +92,7 @@ new CfnEventSourceMapping(Stack.of(publicationRequestsTable), 'PublicationReques
   maximumRecordAgeInSeconds: 86400,
   functionResponseTypes: ['ReportBatchItemFailures'],
   filterCriteria: {
-    filters: [{ pattern: JSON.stringify({ eventName: ['INSERT'] }) }],
+    filters: [{ pattern: JSON.stringify({ eventName: ['INSERT', 'MODIFY'] }) }],
   },
   destinationConfig: {
     onFailure: { destination: publicationRequestNotificationFailures.queueArn },
@@ -270,4 +270,8 @@ backend.data.resources.graphqlApi.grantMutation(
 backend.data.resources.graphqlApi.grantQuery(
   backend.publicationRequestNotificationFn.resources.lambda,
   'sendAdminEmail'
+)
+backend.data.resources.graphqlApi.grantQuery(
+  backend.publicationRequestNotificationFn.resources.lambda,
+  'sendEmail'
 )

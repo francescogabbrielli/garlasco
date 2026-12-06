@@ -20,6 +20,7 @@ export interface PersonCaseEvent {
   personSaved: Person[]
   personDeleted: string[]
   case?: any
+  deleted?: boolean
 }
 
 export abstract class CaseMaskComponent {

@@ -7,10 +7,12 @@ import {
 import { Amplify } from 'aws-amplify';
 import { generateClient, type Client } from 'aws-amplify/data';
 import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime';
+import { loadEmailBody } from '../../utils/mailer';
 
 import type { Schema } from '../../data/resource';
+import { Hypothesis } from '../../data/models';
 
-type DataClient = Client<Schema>;
+type DataClient = Client<Schema>
 
 interface DataClientEnv {
   [key: string]: unknown;
@@ -24,15 +26,15 @@ interface DataClientEnv {
   AMPLIFY_DATA_GRAPHQL_ENDPOINT: string;
 }
 
-let dataClientPromise: Promise<DataClient> | undefined;
-const cognito = new CognitoIdentityProviderClient({});
+let dataClientPromise: Promise<DataClient> | undefined
+const cognito = new CognitoIdentityProviderClient({})
 
 function getDataClientEnvironment(): DataClientEnv {
   const required = (key: string): string => {
-    const value = env[key];
-    if (!value) throw new Error(`Missing required environment variable: ${key}`);
-    return value;
-  };
+    const value = env[key]
+    if (!value) throw new Error(`Missing required environment variable: ${key}`)
+    return value
+  }
 
   return {
     AWS_ACCESS_KEY_ID: required('AWS_ACCESS_KEY_ID'),
@@ -45,60 +47,129 @@ function getDataClientEnvironment(): DataClientEnv {
     AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_KEY:
       required('AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_KEY'),
     AMPLIFY_DATA_GRAPHQL_ENDPOINT: required('AMPLIFY_DATA_GRAPHQL_ENDPOINT')
-  };
+  }
 }
 
 function getDataClient(): Promise<DataClient> {
   dataClientPromise ??= getAmplifyDataClientConfig(getDataClientEnvironment()).then(
     ({ resourceConfig, libraryOptions }) => {
-      Amplify.configure(resourceConfig, libraryOptions);
-      return generateClient<Schema>();
+      Amplify.configure(resourceConfig, libraryOptions)
+      return generateClient<Schema>()
     }
-  );
-  return dataClientPromise;
+  )
+  return dataClientPromise
 }
 
-async function getRequester(ownerId: string): Promise<{ name: string; email: string }> {
-  const userPoolId = env['AUTH_USERPOOL_ID'];
-  if (!userPoolId) throw new Error('Missing required environment variable: AUTH_USERPOOL_ID');
+async function getRequester(ownerId: string): Promise<{ sub: string; name: string; email: string }> {
+  const userPoolId = env['AUTH_USERPOOL_ID']
+  if (!userPoolId) throw new Error('Missing required environment variable: AUTH_USERPOOL_ID')
+
+  const requesterSub = ownerId.split('::', 1)[0]
+  if (!requesterSub) throw new Error(`Invalid owner ID for publication requester: ${ownerId}.`)
 
   const response = await cognito.send(new ListUsersCommand({
     UserPoolId: userPoolId,
-    Filter: `sub = "${ownerId}"`,
+    Filter: `sub = "${requesterSub}"`,
     Limit: 1
-  }));
+  }))
   const attributes = Object.fromEntries(
     (response.Users?.[0]?.Attributes ?? []).map(attribute => [attribute.Name, attribute.Value])
-  );
-  const email = attributes['email'];
-  if (!email) throw new Error(`No email address found for publication requester ${ownerId}.`);
+  )
+  const email = attributes['email']
+  if (!email) throw new Error(`No email address found for publication requester ${ownerId}.`)
 
   const name = [attributes['given_name'], attributes['family_name']]
     .filter((part): part is string => Boolean(part?.trim()))
-    .join(' ') || email;
+    .join(' ')
 
-  return { name, email };
+  return { sub: requesterSub, name, email }
 }
 
 export const handler: DynamoDBStreamHandler = async event => {
-  const client = await getDataClient();
-  const batchItemFailures: { itemIdentifier: string }[] = [];
+  const client = await getDataClient()
+  const batchItemFailures: { itemIdentifier: string }[] = []
 
   for (const record of event.Records) {
-    if (record.eventName !== 'INSERT') continue;
+    if (record.eventName !== 'INSERT' && record.eventName !== 'MODIFY') continue
 
-    const sequenceNumber = record.dynamodb?.SequenceNumber;
-    const requestId = record.dynamodb?.NewImage?.id?.S;
-    const ownerId = record.dynamodb?.NewImage?.owner?.S;
+    const sequenceNumber = record.dynamodb?.SequenceNumber
+    const newImage = record.dynamodb?.NewImage
+    const requestId = newImage?.id?.S
+    const ownerId = newImage?.owner?.S
+    const status = newImage?.status?.S
+    const previousStatus = record.dynamodb?.OldImage?.status?.S ?? 'pending'
+    const isReviewDecision = record.eventName === 'MODIFY'
+      && (status === 'approved' || status === 'rejected')
+      && previousStatus !== status
+
+    if (record.eventName === 'MODIFY' && !isReviewDecision) continue
+
     if (!sequenceNumber || !requestId || !ownerId) {
-      throw new Error('Publication request stream record is missing its sequence number, request ID, or owner ID.');
+      throw new Error('Publication request stream record is missing its sequence number, request ID, or owner ID.')
     }
 
     try {
-      const requester = await getRequester(ownerId);
-      const title = 'Nuova richiesta di pubblicazione';
+      const requester = await getRequester(ownerId)
+      if (isReviewDecision) {
+        const approved = status === 'approved'
+        const title = 'Richiesta di pubblicazione'
+        const message = approved
+          ? 'La tua richiesta di pubblicazione è stata approvata.'
+          : 'La tua richiesta di pubblicazione è stata rifiutata. ' + (newImage?.remarks?.S || 'Contattare gli amministratori')
+
+        const { data: notificationData, errors: notificationErrors } =
+          await client.mutations.sendAppNotification({
+            recipientId: requester.sub,
+            sendToAll: false,
+            idempotencyKey: `publication-request:${requestId}:${status}`,
+            title,
+            message,
+            link: '/analysis'
+          })
+
+        if (notificationErrors?.length || !notificationData) {
+          throw new Error(
+            `Unable to notify requester about publication request ${requestId}: ${notificationErrors?.[0]?.message ?? 'no result returned'}`
+          )
+        }
+
+        const pkg = await import('../../package.json');
+        const emailMessage = await loadEmailBody('publication-approval',
+          {
+            email: `${requester.name} <${requester.email}>`,
+            title: approved ? 'Richiesta Approvata' : 'Richiesta Rifiutata',
+            siteTitle: pkg.displayName,
+            website: pkg.website,
+            salutation: requester.name,
+            color: approved ? '#2e7d32' : '#a12622',
+            case: newImage?.eventName?.S || '',
+            hypothesis: newImage?.hypothesisName?.S || '',
+            remarks: approved
+              ? 'L&apos;ipotesi è ora pubblicata e visibile agli altri utenti.'
+              : newImage?.remarks?.S || 'Si prega di contattare gli amministratori per maggiori dettagli.',
+            description: approved
+              ? 'La tua richiesta di pubblicazione è stata approvata.'
+              : 'La tua richiesta di pubblicazione non è stata approvata.'
+          }
+        )
+        const { data: emailData, errors: emailErrors } = await client.queries.sendEmail({
+          to: requester.email,
+          subject: title,
+          message: emailMessage
+        })
+
+        if (emailErrors?.length || !emailData?.success) {
+          throw new Error(
+            `Unable to email requester about publication request ${requestId}: ${emailErrors?.[0]?.message ?? emailData?.message ?? 'no successful result returned'}`
+          )
+        }
+
+        continue
+      }
+
+      const title = 'Nuova richiesta di pubblicazione'
       const message =
-        `È stata inviata una nuova richiesta di pubblicazione da ${requester.name} <${requester.email}>.`;
+        `È stata inviata una nuova richiesta di pubblicazione da ${requester.name} <${requester.email}>.`
 
       const { data: notificationData, errors: notificationErrors } =
         await client.mutations.sendAppNotification({
@@ -108,12 +179,12 @@ export const handler: DynamoDBStreamHandler = async event => {
           title,
           message,
           link: '/admin/publication-requests'
-        });
+        })
 
       if (notificationErrors?.length || !notificationData) {
         throw new Error(
           `Unable to notify admins about publication request ${requestId}: ${notificationErrors?.[0]?.message ?? 'no result returned'}`
-        );
+        )
       }
 
       const emailMessage = [
@@ -121,27 +192,27 @@ export const handler: DynamoDBStreamHandler = async event => {
         `Richiedente: ${requester.name}`,
         `Email: ${requester.email}`,
         `ID richiesta: ${requestId}`
-      ].join('\n');
+      ].join('\n')
       const { data: emailData, errors: emailErrors } = await client.queries.sendAdminEmail({
         replyTo: requester.email,
         subject: title,
         message: emailMessage
-      });
+      })
 
       if (emailErrors?.length || !emailData?.success) {
         throw new Error(
           `Unable to email admins about publication request ${requestId}: ${emailErrors?.[0]?.message ?? emailData?.message ?? 'no successful result returned'}`
-        );
+        )
       }
     } catch (error) {
-      console.error('Unable to notify admins about a publication request.', {
+      console.error('Unable to process a publication request stream record.', {
         requestId,
         sequenceNumber,
         error
-      });
-      batchItemFailures.push({ itemIdentifier: sequenceNumber });
+      })
+      batchItemFailures.push({ itemIdentifier: sequenceNumber })
     }
   }
 
-  return { batchItemFailures };
-};
+  return { batchItemFailures }
+}

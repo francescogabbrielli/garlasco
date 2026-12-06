@@ -19,7 +19,12 @@ async function sendConfirmation(name: string, surname: string, email: string) {
         fullEmail,
         undefined,
         "Accesso approvato!",
-        await loadEmailBody('confirm_registration', fullEmail, pkg.displayName, pkg.website, name)
+        await loadEmailBody('confirm_registration', {
+          email: fullEmail, 
+          siteTitle: pkg.displayName, 
+          website: pkg.website, 
+          salutation: name
+        })
     )
 
   } catch (error) {

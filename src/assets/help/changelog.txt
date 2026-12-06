@@ -1,9 +1,17 @@
 <div class="changelog">
 
+    <h2>0.3.0 - Pubblicazione Ipotesi</h2>
+    <ul>
+x        <li>Sezione ipotesi consultabile pubblicamente</li>
+        <li>Gestione ipotesi e pubblicazione</li>
+        <li>Amministrazione ipotesi</li>
+        <li>Miglioramento/uniformazione grafica</li>
+    </ul>
+
     <h2>0.2.3 - Bugfixes bot</h2>
     <ul>
         <li>Bot inserimento eventi</li>
-        <li>Carciamento storia chat e presentazione bot</li>
+        <li>Caricamento storia chat e presentazione bot</li>
     </ul>
     
     <h2>0.2.2 - Bot potenziato per inserimento automatico di eventi</h2>

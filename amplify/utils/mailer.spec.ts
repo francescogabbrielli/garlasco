@@ -42,19 +42,19 @@ describe('mailer', () => {
   describe('loadEmailBody', () => {
     it('loads the template and replaces placeholders', async () => {
       s3Send.mockResolvedValue({
-        Body: Readable.from([Buffer.from('${given_name} <${email}> @ ${siteTitle} ${siteTitle} ${website}')])
+        Body: Readable.from([Buffer.from('${salutation} <${email}> @ ${siteTitle} ${siteTitle} ${website}')])
       });
 
-      const body = await loadEmailBody('registration', 'Mario Rossi <mario@example.com>', 'Site', 'https://site');
+      const body = await loadEmailBody('registration', {email: 'Mario Rossi <mario@example.com>', siteTitle: 'Site', website: 'https://site'});
 
       expect(body).toBe('Mario Rossi <mario@example.com> @ Site Site https://site');
       expect(s3Send.mock.calls[0][0].input).toEqual({ Bucket: 'bucket', Key: 'mail/registration.html' });
     });
 
     it('uses the raw value when the email has no display name', async () => {
-      s3Send.mockResolvedValue({ Body: Readable.from([Buffer.from('${given_name}|${email}')]) });
+      s3Send.mockResolvedValue({ Body: Readable.from([Buffer.from('${salutation}|${email}')]) });
 
-      expect(await loadEmailBody('t', 'a@b.c', 'S', 'W')).toBe('a@b.c|a@b.c');
+      expect(await loadEmailBody('t', {email: 'a@b.c', siteTitle: 'S', website: 'W'})).toBe('a@b.c|a@b.c');
     });
   });
 
@@ -105,7 +105,7 @@ describe('mailer', () => {
       expect(toAdmin.Destination.ToAddresses).toEqual([admin]);
       expect(toAdmin.ReplyToAddresses).toEqual(['sender@example.com']);
       expect(confirmation.Destination.ToAddresses).toEqual(['sender@example.com']);
-      expect(confirmation.Message.Subject.Data).toBe('La tua richiesta è stata ricevuta: Question');
+      expect(confirmation.Message.Subject.Data).toBe('La tua richiesta è stata ricevuta [Question]');
     });
 
     it('notifies the admin when the user email fails', async () => {

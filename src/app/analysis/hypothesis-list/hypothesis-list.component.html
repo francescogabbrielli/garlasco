@@ -7,14 +7,14 @@
     } @else {
     
     <ul class="hypothesis-grid">
-        @for (item of list(); track item.id) {
-        <li #hypothesisItem [attr.data-hypothesis-id]="item.id">
+        @for (item of list(); track item.hypothesis.id) {
+        <li #hypothesisItem [attr.data-hypothesis-id]="item.hypothesis.id">
             <app-hypothesis-card
                 [caseTitle]="event().name"
-                [hypothesis]="item"
-                [selected]="item.id === selectedItem()?.id"
+                [record]="item"
+                [selected]="item.hypothesis.id === selectedItem()?.hypothesis?.id"
                 [people]="people()"
-                (clicked)="selectedItem.set(item); selected.emit(item)"
+                (clicked)="onClick(item)"
             ></app-hypothesis-card>
         </li>
         }
