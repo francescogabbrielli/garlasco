@@ -1,4 +1,6 @@
-<p>Benvenuti in questo esperimento di ricerca e indagine sui fatti di Garlasco. Si tratta ancora un progetto in fase sperimentale e in continua evoluzione. </p>
+<p>
+Benvenuti in questo esperimento di ricerca e indagine sui fatti di Garlasco. Si tratta ancora un progetto in fase sperimentale e in continua evoluzione. 
+</p>
 
 <p><span style="float:left;margin-right: 1rem"
         class="context-button">?</span>

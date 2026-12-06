@@ -17,6 +17,10 @@
   box-shadow: none;
 }
 
+.hypothesis-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr));
+}
+
 .card-meta {
   flex-wrap: wrap;
   justify-content: space-between;

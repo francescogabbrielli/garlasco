@@ -7,10 +7,16 @@
   (keydown.enter)="clicked.emit()"
   (keydown.space)="$event.preventDefault(); clicked.emit()">
 
-  <header [style.display]="'flex'">
+  <header class="request-heading">
     <h3 class="card-title">{{ record().hypothesis.name }}</h3>
-    @if (record().request()) {
-      <span class="badge">{{ record().request()?.status || "Pending"}}</span>
+    @if (record().request(); as request) {
+      <span
+        class="request-status"
+        [class.pending]="statusOf(request) === 'pending'"
+        [class.approved]="statusOf(request) === 'approved'"
+        [class.rejected]="statusOf(request) === 'rejected'">
+        {{ statusLabel(request) }}
+      </span>
     }
   </header>
 

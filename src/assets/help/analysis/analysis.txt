@@ -1,1 +1,6 @@
-<p>...sezione in construzione...</p>
+<h2>Formulazione di Ipotesi</h2>
+<p>Puoi formulare tutte le tue ipotesi qui (o riportare quelle che ritieni degne di nota che ancora mancano sul sito)</p>
+<p>Quando un'ipotesi è stata formulata in modo soddisfacente, puoi richiedere la sua pubblicazione. 
+    Una volta pubblicate le richieste approvate saranno sottomesse a un processo di valutazione asincrono (ancora in fase di sviluppo).
+    Non si tratta di un giudizio in termini assoluti ma, in linea con lo spirito del sito, fornisce una serie di indicazioni e parametri misurabili stabiliti tramite l'uso di algoritmi e/o di intelligenza artificiale</p>
+<p>Nuovi strumenti sono previsti in futuro, come la ricostruzione della scena del crimine, reperti, tracce, etc&hellip;</p>

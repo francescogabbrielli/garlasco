@@ -29,6 +29,18 @@ export class HypothesisCardComponent implements OnInit {
   readonly loadedActors = signal<HypothesisPerson[]>([])
   readonly actors = computed(() => this.people().filter(p => this.loadedActors().some(a => a.personId === p.id)))
 
+  statusOf(request: PublicationRequest): 'pending' | 'approved' | 'rejected' {
+    return request.status ?? 'pending'
+  }
+
+  statusLabel(request: PublicationRequest): string {
+    switch (this.statusOf(request)) {
+      case 'approved': return 'Approvata'
+      case 'rejected': return 'Rifiutata'
+      default: return 'In attesa'
+    }
+  }
+
   async ngOnInit(): Promise<void> {
     this.loadActors()
   }

@@ -2,7 +2,7 @@
   <header class="page-heading">
     <div>
       <p class="eyebrow">Home</p>
-      <h1>Ipotesi pubblicate</h1>
+      <h1>Ipotesi</h1>
     </div>
     <p class="heading-note">Ipotesi condivise dalla community sui casi censiti.</p>
   </header>
@@ -36,8 +36,7 @@
         @for (hypothesis of visibleHypotheses(); track hypothesis.id) {
           <li>
             <article class="hypothesis-card">
-              <p class="eyebrow">{{ hypothesis.eventName }}</p>
-              <h2 class="card-title">{{ hypothesis.name }}</h2>
+              <h3 class="card-title">{{ hypothesis.name }}</h3>
               <pre class="card-description">{{ hypothesis.description }}</pre>
               <div class="card-meta">
                 @if (hypothesis.createdAt; as createdAt) {

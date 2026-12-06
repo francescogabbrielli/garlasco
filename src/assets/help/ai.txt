@@ -1,2 +1,13 @@
 <h2>Intelligenza Artificiale</h2>
-<p>Come utilizzare l'intelligenza artificiale per analizzare i dati e formulare ipotesi? Boh, vedremo...</p>
+<p>&Egrave; possibile utilizzare l'intelligenza artificiale via chat per analizzare i dati, contribuire con nuovi elementi e formulare nuove ipotesi.</p>
+<p>Ogni chat-bot ha le sue capacità e limiti, e può essere utilizzato in modo diverso a seconda delle esigenze.</p>
+<p>Sezione ancora in fase di sviluppo, non si garantiscono risultati pratici.</p>
+<h3>Archivista</h3>
+<p>Dispone di accesso al database interno e può fare ricerche sul web per aiutare a individuare informazioni specifiche.
+    Ha la possibilità di inserire nuovi elementi in archivio se corredati delle opportune informazioni.
+    Poiché il sito è organizzato per persone è sempre consigliabile partire da una persona in particolare, per poi aggiungere maggiori dettagli.
+</p>
+<h3>Investigatore</h3>
+<p>Al momento non pienamente funzionante. Dispone di accesso ai dati e può aiutare a formulare ipotesi e collegamenti tra le informazioni.
+    
+</p>

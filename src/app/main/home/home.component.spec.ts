@@ -52,7 +52,7 @@ describe('HomeComponent', () => {
   });
 
   it('shows published hypotheses and allows filtering by case', () => {
-    expect(fixture.nativeElement.textContent).toContain('Ipotesi pubblicate');
+    expect(fixture.nativeElement.textContent).toContain('Ipotesi');
     expect(fixture.nativeElement.textContent).toContain('Ipotesi A');
     expect(fixture.nativeElement.textContent).toContain('Ipotesi B');
 

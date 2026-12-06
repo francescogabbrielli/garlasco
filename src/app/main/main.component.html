@@ -89,7 +89,7 @@
         <div class="user-dropdown" role="menu">
           <button id="contact_button" type="button" 
             role="menuitem" 
-            (click)="this.openContactForm()">
+            (click)="openContactForm()">
             <span aria-hidden="true">✉</span>
             Form di contatto
           </button>
@@ -97,7 +97,7 @@
             role="button"
             aria-label="Aiuto"
             title="Aiuto"
-            (click)="help.set({page: 'main', title: 'Pagina principale'}); closeOverlays();">
+            (click)="help.set({page: user().isMember() ? 'main' : 'guest', title: 'Pagina principale'}); closeOverlays();">
             <span aria-hidden="true">?</span>
             Guida
           </button>
