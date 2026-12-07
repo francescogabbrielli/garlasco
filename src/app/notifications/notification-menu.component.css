@@ -115,3 +115,14 @@
 .all-notifications:hover {
   text-decoration: underline;
 }
+
+@media (max-width: 600px) {
+  .notification-menu {
+    position: static;
+  }
+
+  .notification-dropdown {
+    right: 5vw;
+    width: min(20rem, calc(100vw - 2rem));
+  }
+}

@@ -2,10 +2,10 @@
 
     <h2>0.3.0 - Pubblicazione Ipotesi</h2>
     <ul>
-x        <li>Sezione ipotesi consultabile pubblicamente</li>
+        <li>Sezione ipotesi consultabile pubblicamente</li>
         <li>Gestione ipotesi e pubblicazione</li>
         <li>Amministrazione ipotesi</li>
-        <li>Miglioramento/uniformazione grafica</li>
+        <li>Miglioramento&amp;uniformazione grafica</li>
     </ul>
 
     <h2>0.2.3 - Bugfixes bot</h2>

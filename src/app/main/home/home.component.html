@@ -1,4 +1,4 @@
-<main class="main-view" aria-label="Ipotesi pubblicate">
+<main class="main-view" aria-label="Ipotesi">
   <header class="page-heading">
     <div>
       <p class="eyebrow">Home</p>
@@ -49,7 +49,7 @@
               </div>
               @if (hypothesis.sources?.length) {
                 <div class="card-sources" aria-label="Fonti">
-                  @for (source of hypothesis.sources ?? []; track $index) {
+                  @for (source of hypothesis.sources; track $index) {
                     <span class="badge">{{ source }}</span>
                   }
                 </div>
