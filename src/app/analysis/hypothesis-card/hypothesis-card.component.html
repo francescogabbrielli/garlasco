@@ -10,13 +10,14 @@
   <header class="request-heading">
     <h3 class="card-title">{{ record().hypothesis.name }}</h3>
     @if (record().request(); as request) {
-      <span
+      <a
         class="request-status"
         [class.pending]="statusOf(request) === 'pending'"
         [class.approved]="statusOf(request) === 'approved'"
-        [class.rejected]="statusOf(request) === 'rejected'">
+        [class.rejected]="statusOf(request) === 'rejected'"
+        (click)="request.remarks ? hypoSplash.show('Motivo del rifiuto: &quot;' + request.remarks + '&quot;') : statusOf(request)">
         {{ statusLabel(request) }}
-      </span>
+      </a>
     }
   </header>
 
@@ -43,3 +44,5 @@
       }
   </div>
 </article>
+
+<app-splash-dialog #hypoSplash defaultMessage="Operazione non supportata"></app-splash-dialog>

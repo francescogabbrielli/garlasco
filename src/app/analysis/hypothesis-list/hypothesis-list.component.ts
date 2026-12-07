@@ -93,7 +93,7 @@ export class HypothesisListComponent {
       this.selectedItem.set(null)
     } else if (deleted) {
       this.selectedItem.set(null)
-      this.list.update(l => l.filter(record => record.hypothesis.id === hypothesis.id))
+      this.list.update(l => l.filter(record => record.hypothesis.id !== hypothesis.id))
       this.onClick(null)
     } else {
       const newData = new FullHypothesis(hypothesis) //force refresh

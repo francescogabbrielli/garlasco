@@ -3,16 +3,15 @@ import { DatePipe } from '@angular/common';
 import { DataService } from '../../data.service';
 import type { Schema } from '../../../../amplify/data/resource';
 import { FullHypothesis } from '../full-hypothesis';
+import { SplashDialogComponent } from '../../ui/splash-dialog/splash-dialog.component';
 
-type Hypothesis = Schema['Hypothesis']['type']
 type HypothesisPerson = Schema['HypothesisPerson']['type']
 type Person = Schema['Person']['type']
-type HypothesisPublished = Schema['HypothesisPublished']['type']
 type PublicationRequest = Schema['PublicationRequest']['type']
 
 @Component({
   selector: 'app-hypothesis-card',
-  imports: [DatePipe],
+  imports: [DatePipe, SplashDialogComponent],
   templateUrl: './hypothesis-card.component.html',
   styleUrl: './hypothesis-card.component.css',
 })
