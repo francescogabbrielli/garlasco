@@ -1,3 +1,12 @@
+TODO: 0.3.1
+-----------
+- allow direct link routes for hypotheses, published hypotheses and puublication-requests
+- unify as much as possible published hypothesis with unpublished & allow selection through direct link
+    - add persons
+    - auto-scroll
+- auto-scroll publication-requests to direct link
+- link hypotheses with their publication request and published item
+
 TODO: 0.3.0
 -----------
 - implement notification system &check;

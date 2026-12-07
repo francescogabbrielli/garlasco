@@ -185,7 +185,7 @@ footer {
         padding: 0.6rem;
         font-size: 0;
         &&::after {
-            content: "⌂";
+            content: "📅";
             font-size: 1.5rem;
             font-weight: bold;
         }

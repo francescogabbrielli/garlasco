@@ -152,8 +152,8 @@
     display: block;
     margin-bottom: 5px;
     font-weight: 800;
-    color: var(--text);
-    text-shadow: 1px 1px 1px var(--page);
+    color: lightgray;
+    text-shadow: 1px 1px 1px black;
   }
 
   div {
