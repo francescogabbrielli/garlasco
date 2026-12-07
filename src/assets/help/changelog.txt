@@ -1,7 +1,12 @@
 <div class="changelog">
 
-    <h2>0.3.1 - </h2>
-
+    <h2>0.3.1 - Bugfixes urgenti x nuova versione</h2>
+    <ul>
+        <li>Elminazione ipotesi</li>
+        <li>Pagine mancanti nella guida</li>
+        <li>Collegamento tra ipotesi, notifiche e pubblicazione</li>
+        <li>Layout uniformato tra analisi ipotesi e ipotesi pubblicate</li>
+    </ul>
 
     <h2>0.3.0 - Pubblicazione Ipotesi</h2>
     <ul>

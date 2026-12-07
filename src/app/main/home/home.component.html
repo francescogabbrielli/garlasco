@@ -1,4 +1,5 @@
 <main class="main-view" aria-label="Ipotesi">
+  
   <header class="page-heading">
     <div>
       <p class="eyebrow">Home</p>
@@ -14,50 +15,67 @@
   } @else if (!hypotheses().length) {
     <p>Nessuna ipotesi pubblicata al momento.</p>
   } @else {
-    <div class="form-field">
-      <label for="published-case-select">Caso</label>
-      <select
-        class="search-control"
-        id="published-case-select"
-        [value]="selectedEventName()"
-        (change)="selectEvent($event)">
-        @for (eventName of eventNames(); track eventName) {
-          <option [value]="eventName">{{ eventName }}</option>
-        }
-      </select>
-    </div>
+    <div class="published-layout">
+      <section class="published-list-column" aria-label="Ipotesi pubblicate">
+        <div class="form-field">
+          <label for="published-case-select">Caso</label>
+          <select
+            class="search-control"
+            id="published-case-select"
+            [value]="selectedEventName()"
+            (change)="selectEvent($event)">
+            @for (eventName of eventNames(); track eventName) {
+              <option [value]="eventName">{{ eventName }}</option>
+            }
+          </select>
+        </div>
 
-    <hr>
+        <hr>
 
-    @if (!visibleHypotheses().length) {
-      <p>Nessuna ipotesi pubblicata per questo caso.</p>
-    } @else {
-      <ul class="hypothesis-grid">
-        @for (hypothesis of visibleHypotheses(); track hypothesis.id) {
-          <li>
-            <article class="hypothesis-card">
-              <h3 class="card-title">{{ hypothesis.name }}</h3>
-              <pre class="card-description">{{ hypothesis.description }}</pre>
-              <div class="card-meta">
-                @if (hypothesis.createdAt; as createdAt) {
-                  <span>
-                    Pubblicata:
-                    <time [attr.datetime]="createdAt">{{ createdAt | date: 'dd MMM yyyy' }}</time>
-                  </span>
-                }
-                <span>Condivisa da: {{ hypothesis.createdBy }}</span>
-              </div>
-              @if (hypothesis.sources?.length) {
-                <div class="card-sources" aria-label="Fonti">
-                  @for (source of hypothesis.sources; track $index) {
-                    <span class="badge">{{ source }}</span>
+        @if (!visibleHypotheses().length) {
+          <p>Nessuna ipotesi pubblicata per questo caso.</p>
+        } @else {
+          <ul class="hypothesis-grid published-hypothesis-list">
+            @for (hypothesis of visibleHypotheses(); track hypothesis.id) {
+              <li #publishedHypothesisItem [attr.data-hypothesis-id]="hypothesis.id">
+                <article
+                  class="hypothesis-card"
+                  [class.selected]="selectedHypothesis()?.id === hypothesis.id"
+                  [attr.aria-pressed]="selectedHypothesis()?.id === hypothesis.id"
+                  role="button"
+                  tabindex="0"
+                  (click)="selectHypothesis(hypothesis)"
+                  (keydown.enter)="selectHypothesis(hypothesis)"
+                  (keydown.space)="$event.preventDefault(); selectHypothesis(hypothesis)">
+                  <h3 class="card-title">{{ hypothesis.name }}</h3>
+                  <pre class="card-description">{{ hypothesis.description }}</pre>
+                  <div class="card-meta">
+                    @if (hypothesis.createdAt; as createdAt) {
+                      <span>
+                        Pubblicata:
+                        <time [attr.datetime]="createdAt">{{ createdAt | date: 'dd MMM yyyy' }}</time>
+                      </span>
+                    }
+                    <span>Condivisa da: {{ hypothesis.createdBy }}</span>
+                  </div>
+                  @if (hypothesis.sources?.length) {
+                    <div class="card-sources" aria-label="Fonti">
+                      @for (source of hypothesis.sources; track $index) {
+                        <span class="badge">{{ source }}</span>
+                      }
+                    </div>
                   }
-                </div>
-              }
-            </article>
-          </li>
+                </article>
+              </li>
+            }
+          </ul>
         }
-      </ul>
+      </section>
+
+      <app-hypothesis-preview [hypothesis]="selectedHypothesis()"></app-hypothesis-preview>
+    </div>
+    @if (selectionError()) {
+      <p role="alert">{{ selectionError() }}</p>
     }
   }
 </main>

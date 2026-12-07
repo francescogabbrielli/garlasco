@@ -33,6 +33,13 @@ export const routes: Routes = [
 					)
 			},
 			{
+				path: 'published/:hypothesis',
+				loadComponent: () =>
+					import('./main/home/home.component').then(
+						({ HomeComponent }) => HomeComponent
+					)
+			},
+			{
 				path: 'welcome',
 				loadComponent: () =>
 					import('./main/welcome/welcome.component').then(
