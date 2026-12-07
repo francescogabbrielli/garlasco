@@ -53,7 +53,15 @@ export const routes: Routes = [
 				loadComponent: () =>
 					import('./analysis/analysis.component').then(
 						({ AnalysisComponent }) => AnalysisComponent
-					)
+					),
+			},
+			{
+				path: 'analysis/:hypothesis',
+				canActivate: [memberAccessGuard],
+				loadComponent: () =>
+					import('./analysis/analysis.component').then(
+						({ AnalysisComponent }) => AnalysisComponent
+					),
 			},
 			{
 				path: 'notifications',

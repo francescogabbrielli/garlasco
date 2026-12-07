@@ -124,7 +124,7 @@ export const handler: DynamoDBStreamHandler = async event => {
             idempotencyKey: `publication-request:${requestId}:${status}`,
             title,
             message,
-            link: '/analysis'
+            link: '/analysis/' + (newImage?.id?.S || '')
           })
 
         if (notificationErrors?.length || !notificationData) {

@@ -1,4 +1,6 @@
 import { Component, computed, inject, OnDestroy, OnInit, Signal, signal, ViewChild } from '@angular/core';
+import { ActivatedRoute, ParamMap } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { Schema } from '../../../amplify/data/resource';
 
 import { UserProfileService } from '../user-profile.service';
@@ -30,6 +32,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   userService = inject(UserProfileService)
   dataService = inject(DataService)
+  private readonly route = inject(ActivatedRoute)
   notificationService = inject(NotificationService)
   escapeStack = inject(EscapeStack)
   main = inject(MainComponent)
@@ -41,6 +44,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   isEditing = computed(() => this.userService.user().editEnabled())
 
   selectedHypothesis = signal<FullHypothesis | null>(null)
+  routeHypothesisId = signal<string | null>(null)
 
   @ViewChild('list')
   private list!:HypothesisListComponent
@@ -60,10 +64,37 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   }
 
   private offEscape?: () => void
+  private routeSubscription?: Subscription
+  private routeSelectionVersion = 0
 
   async ngOnInit(): Promise<void> {
     this.loadPeople()
-    this.loadColdCases()
+    await this.loadColdCases()
+    this.routeSubscription = this.route.paramMap.subscribe(params => {
+      void this.selectRouteHypothesis(params)
+    })
+  }
+
+  private async selectRouteHypothesis(params: ParamMap): Promise<void> {
+    const version = ++this.routeSelectionVersion
+    const id = params.get('hypothesis')
+    this.routeHypothesisId.set(null)
+    if (!id) return
+
+    try {
+      const hypothesis = await this.dataService.getHypothesis(id)
+      if (version !== this.routeSelectionVersion) return
+
+      const event = this.coldCases().find(item => item.id === hypothesis.eventId)
+      if (!event) throw new Error(`L'evento dell'ipotesi "${id}" non è disponibile.`)
+
+      this.selectedEvent.set(event)
+      this.routeHypothesisId.set(id)
+    } catch (error) {
+      if (version === this.routeSelectionVersion) {
+        console.error('Impossibile selezionare l’ipotesi richiesta.', error)
+      }
+    }
   }
 
   private async loadColdCases(): Promise<void> {
@@ -141,6 +172,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.offEscape?.()
+    this.routeSubscription?.unsubscribe()
   }
 
 }

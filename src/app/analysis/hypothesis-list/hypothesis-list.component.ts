@@ -22,6 +22,7 @@ export class HypothesisListComponent {
 
   event = input.required<Event>()
   people = input.required<Person[]>()
+  selectedHypothesisId = input<string | null>(null)
   selected = output<FullHypothesis | null>()
   selectedItem = model<FullHypothesis | null>(null)
 
@@ -45,7 +46,15 @@ export class HypothesisListComponent {
       const selectedElement = this.hypothesisItems?.find(
         item => item.nativeElement.dataset['hypothesisId'] === selectedId
       )?.nativeElement
-      selectedElement?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      selectedElement?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+    })
+
+    effect(() => {
+      const id = this.selectedHypothesisId()
+      if (!id || untracked(() => this.selectedItem()?.hypothesis.id === id)) return
+
+      const item = this.list().find(record => record.hypothesis.id === id)
+      if (item) this.onClick(item)
     })
 
     // reload data when event is et or triggerUpdate issued

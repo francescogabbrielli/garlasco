@@ -2,17 +2,23 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DataService } from '../../data.service';
 
 import { HypothesisListComponent } from './hypothesis-list.component';
+import { FullHypothesis } from '../full-hypothesis';
 
 describe('HypothesisListComponent', () => {
   let component: HypothesisListComponent;
   let fixture: ComponentFixture<HypothesisListComponent>;
+  let hypotheses: object[];
 
   beforeEach(async () => {
+    hypotheses = [];
     await TestBed.configureTestingModule({
       imports: [HypothesisListComponent],
       providers: [{
         provide: DataService,
-        useValue: { loadHypotheses: async () => [] },
+        useValue: {
+          loadHypotheses: async () => hypotheses,
+          loadHypothesisActors: async () => [],
+        },
       }]
     })
     .compileComponents();
@@ -26,5 +32,37 @@ describe('HypothesisListComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('selects a hypothesis requested by id after loading the event list', async () => {
+    const hypothesis = {
+      id: 'hypothesis-1',
+      name: 'Ipotesi',
+      description: '',
+      publicationRequest: async () => ({ data: null }),
+      published: async () => ({ data: null }),
+    };
+    const otherHypothesis = {
+      ...hypothesis,
+      id: 'hypothesis-2',
+      name: 'Altra ipotesi',
+    };
+    hypotheses = [hypothesis, otherHypothesis];
+    const selected = vi.fn();
+    component.selected.subscribe(selected);
+
+    fixture.componentRef.setInput('selectedHypothesisId', hypothesis.id);
+    fixture.componentRef.setInput('event', { id: 'event-2', name: 'Evento' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.selectedItem()?.hypothesis.id).toBe(hypothesis.id);
+    expect(selected).toHaveBeenCalledWith(
+      expect.objectContaining({ hypothesis }),
+    );
+
+    component.onClick(new FullHypothesis(otherHypothesis));
+    expect(component.selectedItem()?.hypothesis.id).toBe(otherHypothesis.id);
   });
 });
