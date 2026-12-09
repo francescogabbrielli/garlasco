@@ -8,7 +8,7 @@ import { MainComponent } from '../main.component';
 import { CHAT_CLIENT } from './chat-client';
 import { EscapeStack } from '../../escape-stack.service';
 import { LogService } from '../../log.service';
-import { MAX_USER_AI_USAGE } from '../../app.constants';
+import { MAX_USER_AI_USAGE } from '../../../../amplify/data/constants';
 import { BotChatService } from './bot-chat.service';
 
 type BotId = (typeof bots)[number]['definition'];

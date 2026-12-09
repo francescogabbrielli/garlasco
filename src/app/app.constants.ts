@@ -22,5 +22,3 @@ export const DEFAULT_COORDINATES = {
     radius: 1000,
 }
 
-export const MAX_USER_AI_USAGE = 10
-
