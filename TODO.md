@@ -1,9 +1,17 @@
+NEXT
+----
+- AI hypothesis generation (similar to event)
+- make AI limit binding
+- user settings & nickname
+
 TODO: 0.3.1
 -----------
-- allow direct link routes for hypotheses, published hypotheses and publication-requests &hellip;
-- unify as much as possible published hypothesis with unpublished & allow selection through direct link
+- allow direct link routes for hypotheses, published hypotheses and publication-requests &check;
+- unify as much as possible published hypothesis with unpublished & allow selection through direct link &check;
 - auto-scroll publication-requests to direct link &check;
-- link hypotheses with their publication request and published item
+- link hypotheses with their publication request and published item 
+- restyle layout for published hypothesis &check;
+- hypothesis preview &hellip;
 
 TODO: 0.3.0
 -----------

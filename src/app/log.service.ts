@@ -76,6 +76,10 @@ export class LogService {
     this.consoleLoggingEnabled.set(enabled)
   }
 
+  reportWithCause(message: string, cause: unknown): void {
+    return this.report(new Error(message, {cause}))
+  }
+
   report(error: unknown): void {
     const details = getErrorDetails(error)
 

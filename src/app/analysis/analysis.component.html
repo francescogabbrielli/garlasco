@@ -16,7 +16,7 @@
                     title="Pubblica ipotesi"
                     (click)="publishHypothesis()">🚀</button>
                 }
-                @if (userService.user().editEnabled()) {
+                @if (isEditingEnabled()) {
                 <button 
                     class="context-button" 
                     type="button" 

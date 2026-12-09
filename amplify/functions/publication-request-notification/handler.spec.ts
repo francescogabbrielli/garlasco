@@ -2,15 +2,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Client } from 'aws-amplify/data';
 import type { Schema } from '../../data/resource';
 
-const { amplifyConfigure, generateClient, getAmplifyDataClientConfig, cognitoSend, loadEmailBody } = vi.hoisted(() => ({
+const { amplifyConfigure, generateClient, getAmplifyDataClientConfig, cognitoSend, loadEmailBody, sendEmail } = vi.hoisted(() => ({
   amplifyConfigure: vi.fn(),
   generateClient: vi.fn(),
   getAmplifyDataClientConfig: vi.fn(),
   cognitoSend: vi.fn(),
-  loadEmailBody: vi.fn()
+  loadEmailBody: vi.fn(),
+  sendEmail: vi.fn()
 }));
 
-vi.mock('../../utils/mailer', () => ({ loadEmailBody }));
+vi.mock('../../utils/mailer', () => ({ loadEmailBody, sendEmail }));
 vi.mock('@aws-sdk/client-cognito-identity-provider', () => ({
   CognitoIdentityProviderClient: class {
     send = cognitoSend;
@@ -66,17 +67,15 @@ describe('publication-request-notification handler', () => {
       }]
     });
     loadEmailBody.mockResolvedValue('<html>publication decision</html>');
+    sendEmail.mockResolvedValue(undefined);
 
     const sendAppNotification = vi.fn()
       .mockResolvedValueOnce({ data: { sent: 2 } })
       .mockResolvedValueOnce({ data: { sent: 1 } })
       .mockResolvedValueOnce({ data: null, errors: [{ message: 'notification failed' }] })
       .mockResolvedValueOnce({ data: { sent: 1 } });
-    const sendAdminEmail = vi.fn().mockResolvedValue({ data: { success: true } });
-    const sendEmail = vi.fn().mockResolvedValue({ data: { success: true } });
     const client = {
-      mutations: { sendAppNotification },
-      queries: { sendAdminEmail, sendEmail }
+      mutations: { sendAppNotification }
     } as unknown as Client<Schema>;
     generateClient.mockReturnValue(client);
 
@@ -149,7 +148,7 @@ describe('publication-request-notification handler', () => {
       idempotencyKey: 'publication-request:request-2:approved',
       title: 'Richiesta di pubblicazione',
       message: 'La tua richiesta di pubblicazione è stata approvata.',
-      link: '/analysis'
+      link: '/analysis/request-2'
     }));
     expect(sendAppNotification).toHaveBeenNthCalledWith(4, expect.objectContaining({
       recipientId: 'requester-1',
@@ -157,26 +156,32 @@ describe('publication-request-notification handler', () => {
       idempotencyKey: 'publication-request:request-4:rejected',
       title: 'Richiesta di pubblicazione',
       message: 'La tua richiesta di pubblicazione è stata rifiutata. Contattare gli amministratori',
-      link: '/analysis'
+      link: '/analysis/request-4'
     }));
     expect(cognitoSend).toHaveBeenCalledWith(
       expect.objectContaining({ input: expect.objectContaining({ Filter: 'sub = "requester-1"' }) })
     );
-    expect(sendAdminEmail).toHaveBeenCalledWith(expect.objectContaining({
-      replyTo: 'mario@example.com',
-      subject: 'Nuova richiesta di pubblicazione',
-      message: expect.stringContaining('Email: mario@example.com')
-    }));
-    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({
-      to: 'mario@example.com',
-      subject: 'Richiesta di pubblicazione',
-      message: '<html>publication decision</html>'
-    }));
-    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({
-      to: 'mario@example.com',
-      subject: 'Richiesta di pubblicazione',
-      message: '<html>publication decision</html>'
-    }));
+    expect(sendEmail).toHaveBeenNthCalledWith(
+      1,
+      undefined,
+      'mario@example.com',
+      'Nuova richiesta di pubblicazione',
+      expect.stringContaining('Email: mario@example.com')
+    );
+    expect(sendEmail).toHaveBeenNthCalledWith(
+      2,
+      'mario@example.com',
+      undefined,
+      'Richiesta di pubblicazione',
+      '<html>publication decision</html>'
+    );
+    expect(sendEmail).toHaveBeenNthCalledWith(
+      3,
+      'mario@example.com',
+      undefined,
+      'Richiesta di pubblicazione',
+      '<html>publication decision</html>'
+    );
     expect(loadEmailBody).toHaveBeenNthCalledWith(1,
     'publication-approval',
     {

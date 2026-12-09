@@ -1,6 +1,8 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { afterRenderEffect, Component, ElementRef, inject, OnDestroy, OnInit, QueryList, signal, ViewChildren } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { DataService, type PublicationRequestEntry } from '../../data.service';
 
 type Decision = 'approved' | 'rejected'
@@ -11,18 +13,45 @@ type Decision = 'approved' | 'rejected'
   templateUrl: './publication-requests.component.html',
   styleUrl: './publication-requests.component.css',
 })
-export class PublicationRequestsComponent implements OnInit {
+export class PublicationRequestsComponent implements OnInit, OnDestroy {
   private readonly dataService = inject(DataService)
+  private readonly route = inject(ActivatedRoute)
 
   readonly requests = signal<PublicationRequestEntry[]>([])
+  readonly selectedRequestId = signal<string | null>(null)
   readonly isLoading = signal(true)
   readonly error = signal('')
   readonly updatingRequestId = signal<string | null>(null)
   readonly rejectingRequestId = signal<string | null>(null)
   readonly rejectionRemarks = signal<Record<string, string>>({})
 
+  @ViewChildren('requestCard')
+  private requestCards?: QueryList<ElementRef<HTMLElement>>
+
+  private routeSubscription?: Subscription
+
+  constructor() {
+    afterRenderEffect(() => {
+      const requestId = this.selectedRequestId()
+      this.requests()
+      if (!requestId) return
+
+      const selectedCard = this.requestCards?.find(
+        card => card.nativeElement.dataset['requestId'] === requestId
+      )?.nativeElement
+      selectedCard?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    })
+  }
+
   async ngOnInit(): Promise<void> {
+    this.routeSubscription = this.route.paramMap.subscribe(params => {
+      this.selectedRequestId.set(params.get('id'))
+    })
     await this.loadRequests()
+  }
+
+  ngOnDestroy(): void {
+    this.routeSubscription?.unsubscribe()
   }
 
   async loadRequests(): Promise<void> {

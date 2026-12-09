@@ -186,6 +186,13 @@ backend.sendEmailFn.resources.lambda.addToRolePolicy(
   })
 )
 
+backend.publicationRequestNotificationFn.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['ses:SendEmail', 'ses:SendRawEmail'],
+    resources: ['*'],
+  })
+)
+
 backend.authPostConfirmationFn.resources.lambda.addToRolePolicy(
   new PolicyStatement({
     actions: ['ses:SendEmail', 'ses:SendRawEmail'],

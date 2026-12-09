@@ -41,7 +41,8 @@ describe('AdminComponent', () => {
           children: [
             { path: 'data', component: TestImportComponent },
             { path: 'users', component: TestUsersComponent },
-            { path: 'publication-requests', component: TestPublicationRequestsComponent }
+            { path: 'publication-requests', component: TestPublicationRequestsComponent },
+            { path: 'publication-requests/:id', component: TestPublicationRequestsComponent },
           ]
         }]),
         {
@@ -90,6 +91,15 @@ describe('AdminComponent', () => {
     harness.detectChanges();
 
     expect(adminElement.querySelector('app-publication-requests')).toBeTruthy();
+  });
+
+  it('keeps the publication requests menu item active on a specific request route', async () => {
+    await harness.navigateByUrl('/admin/publication-requests/request-1');
+    harness.detectChanges();
+
+    const requestsLink = [...adminElement.querySelectorAll<HTMLButtonElement>('.admin-nav-item')]
+      .find(item => item.textContent?.includes('Richieste di pubblicazione'));
+    expect(requestsLink?.classList.contains('active')).toBe(true);
   });
 
   it('should not show the hamburger button on desktop', () => {

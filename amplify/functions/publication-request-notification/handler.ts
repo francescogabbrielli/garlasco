@@ -7,7 +7,7 @@ import {
 import { Amplify } from 'aws-amplify';
 import { generateClient, type Client } from 'aws-amplify/data';
 import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime';
-import { loadEmailBody } from '../../utils/mailer';
+import { loadEmailBody, sendEmail } from '../../utils/mailer';
 
 import type { Schema } from '../../data/resource';
 import { Hypothesis } from '../../data/models';
@@ -108,6 +108,8 @@ export const handler: DynamoDBStreamHandler = async event => {
       throw new Error('Publication request stream record is missing its sequence number, request ID, or owner ID.')
     }
 
+    const pkg = await import('../../package.json');
+
     try {
       const requester = await getRequester(ownerId)
       if (isReviewDecision) {
@@ -124,16 +126,13 @@ export const handler: DynamoDBStreamHandler = async event => {
             idempotencyKey: `publication-request:${requestId}:${status}`,
             title,
             message,
-            link: '/analysis/' + (newImage?.id?.S || '')
+            link: '/analysis/' + (newImage?.hypothesisId?.S || '')
           })
 
         if (notificationErrors?.length || !notificationData) {
-          throw new Error(
-            `Unable to notify requester about publication request ${requestId}: ${notificationErrors?.[0]?.message ?? 'no result returned'}`
-          )
+          throw new Error(`Unable to notify requester about publication request ${requestId}: ${notificationErrors?.[0]?.message ?? 'no result returned'}`)
         }
 
-        const pkg = await import('../../package.json');
         const emailMessage = await loadEmailBody('publication-approval',
           {
             email: `${requester.name} <${requester.email}>`,
@@ -152,17 +151,13 @@ export const handler: DynamoDBStreamHandler = async event => {
               : 'La tua richiesta di pubblicazione non è stata approvata.'
           }
         )
-        const { data: emailData, errors: emailErrors } = await client.queries.sendEmail({
-          to: requester.email,
-          subject: title,
-          message: emailMessage
-        })
 
-        if (emailErrors?.length || !emailData?.success) {
-          throw new Error(
-            `Unable to email requester about publication request ${requestId}: ${emailErrors?.[0]?.message ?? emailData?.message ?? 'no successful result returned'}`
-          )
-        }
+        await sendEmail(
+          requester.email,
+          undefined,
+          title,
+          emailMessage
+        )
 
         continue
       }
@@ -178,7 +173,7 @@ export const handler: DynamoDBStreamHandler = async event => {
           idempotencyKey: `publication-request:${requestId}`,
           title,
           message,
-          link: '/admin/publication-requests'
+          link: `/admin/publication-requests/${requestId}`
         })
 
       if (notificationErrors?.length || !notificationData) {
@@ -187,23 +182,15 @@ export const handler: DynamoDBStreamHandler = async event => {
         )
       }
 
-      const emailMessage = [
-        message,
-        `Richiedente: ${requester.name}`,
-        `Email: ${requester.email}`,
-        `ID richiesta: ${requestId}`
-      ].join('\n')
-      const { data: emailData, errors: emailErrors } = await client.queries.sendAdminEmail({
-        replyTo: requester.email,
-        subject: title,
-        message: emailMessage
-      })
-
-      if (emailErrors?.length || !emailData?.success) {
-        throw new Error(
-          `Unable to email admins about publication request ${requestId}: ${emailErrors?.[0]?.message ?? emailData?.message ?? 'no successful result returned'}`
-        )
-      }
+      const emailMessage = 
+        `<p>${message}</p>` +
+        "<pre>" +
+        `<p>Richiedente: ${requester.name}</p>` +
+        `<p>Email: ${requester.email}</p>` +
+        `<p>ID richiesta: <a href="${pkg.website}admin/publication-requests/${requestId}" target="_blank">${requestId}</a></p>` +
+        "</pre>"
+    
+      await sendEmail(undefined, requester.email, title, emailMessage)
     } catch (error) {
       console.error('Unable to process a publication request stream record.', {
         requestId,

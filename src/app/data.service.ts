@@ -9,6 +9,7 @@ import { fetchAuthSession } from 'aws-amplify/auth';
 
 import { Schema } from '../../amplify/data/resource';
 import { GeoService } from './geo.service';
+import { UserProfileService } from './user-profile.service';
 
 const client = generateClient<Schema>();
 
@@ -47,6 +48,7 @@ interface Pagination {
 export class DataService {
 
   geoService = inject(GeoService)
+  userService = inject(UserProfileService)
 
   // Segnali di stato per monitorare il caricamento e la paginazione
   readonly activeNextTokens: Signal<string | null>[] = []
@@ -62,7 +64,8 @@ export class DataService {
   private personTokens: Record<string, string | null> = {}
 
   async getTableCount():Promise<number> { 
-    const count = await client.queries.getTableCount({ authMode: 'iam' })
+    const authMode = this.userService.user().getId() ? 'userPool' : 'iam'
+    const count = await client.queries.getTableCount({ authMode })
     return count.data || 0
   }
 
@@ -372,6 +375,21 @@ export class DataService {
     return hypotheses.sort((a, b) =>
       new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()
     )
+  }
+
+  async getPublishedHypothesis(id: string): Promise<PublishedHypothesis> {
+    const authSession = await fetchAuthSession()
+    const authMode = authSession.tokens?.idToken ? 'userPool' : 'iam'
+    const { data, errors } = await client.models.HypothesisPublished.get(
+      { id },
+      { authMode }
+    )
+    if (errors?.length || !data?.id) {
+      throw new Error(
+        `Errore durante il caricamento dell’ipotesi pubblicata "${id}": ${errors?.[0]?.message ?? 'Ipotesi non trovata'}`
+      )
+    }
+    return data as PublishedHypothesis
   }
 
   async loadHypothesisActors(hypothesis: Hypothesis): Promise<HypothesisPerson[]> {

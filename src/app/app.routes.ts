@@ -122,6 +122,13 @@ export const routes: Routes = [
 							import('./admin/publication-requests/publication-requests.component').then(
 								({ PublicationRequestsComponent }) => PublicationRequestsComponent
 							)
+					},
+					{
+						path: 'publication-requests/:id',
+						loadComponent: () =>
+							import('./admin/publication-requests/publication-requests.component').then(
+								({ PublicationRequestsComponent }) => PublicationRequestsComponent
+							)
 					}
 				]
 			},

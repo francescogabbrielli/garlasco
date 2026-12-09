@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { DataService } from '../../data.service';
 import { PublicationRequestsComponent } from './publication-requests.component';
 
@@ -8,8 +10,10 @@ describe('PublicationRequestsComponent', () => {
   let loadPublicationRequests: ReturnType<typeof vi.fn>;
   let reviewPublicationRequest: ReturnType<typeof vi.fn>;
   let deletePublicationRequest: ReturnType<typeof vi.fn>;
+  let routeParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   beforeEach(async () => {
+    routeParams = new BehaviorSubject(convertToParamMap({}));
     loadPublicationRequests = vi.fn().mockResolvedValue([
       {
         request: {
@@ -33,6 +37,9 @@ describe('PublicationRequestsComponent', () => {
       providers: [{
         provide: DataService,
         useValue: { loadPublicationRequests, reviewPublicationRequest, deletePublicationRequest },
+      }, {
+        provide: ActivatedRoute,
+        useValue: { paramMap: routeParams },
       }],
     }).compileComponents();
 
@@ -51,6 +58,20 @@ describe('PublicationRequestsComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('In attesa');
     expect(fixture.nativeElement.textContent).toContain('Pubblica');
     expect(fixture.nativeElement.textContent).toContain('Rifiuta');
+  });
+
+  it('selects and scrolls to the request identified by the route', async () => {
+    const requestCard: HTMLElement = fixture.nativeElement.querySelector('.request-card');
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(requestCard, 'scrollIntoView', { value: scrollIntoView });
+
+    routeParams.next(convertToParamMap({ id: 'request-1' }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(requestCard.classList.contains('selected')).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
   });
 
   it('approves a request through the data service', async () => {

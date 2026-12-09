@@ -37,7 +37,7 @@ body {
   h1 { 
     margin: 0; 
     color: var(--text); 
-    font: 500 2rem/1.1 Georgia, 'Times New Roman', serif; 
+    font: 500 2rem/1.2 Georgia, 'Times New Roman', serif; 
     small {
       vertical-align: super;
       font-size: 0.8rem;
@@ -201,7 +201,7 @@ body {
   .page-content {
       width: 100%;
       min-height: calc(100vh - 4rem);
-      padding: 2rem 5vw;
+      padding: 1rem 5vw;
     }
     
 
@@ -306,7 +306,7 @@ body {
 
   .main-view { 
     width: min(100%, 78rem); 
-    margin: 0 auto; 
+    margin: 0 auto;
   }
 
   .eyebrow {
@@ -560,6 +560,11 @@ body {
         flex-direction: column;
         gap: 1rem;
         padding: 1.25rem 1.25rem 1.5rem;
+      }
+
+      h1 {
+        font-size: 1.5rem;
+        line-height: 1.5rem;
       }
 
       .menu {

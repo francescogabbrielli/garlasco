@@ -24,7 +24,11 @@
   } @else {
     <div class="request-list">
       @for (entry of requests(); track entry.request.id) {
-        <article class="request-card">
+        <article
+          #requestCard
+          class="request-card"
+          [class.selected]="selectedRequestId() === entry.request.id"
+          [attr.data-request-id]="entry.request.id">
           <div class="request-details">
             <div class="request-heading">
               <h3>{{ entry.hypothesis?.name ?? 'Ipotesi non disponibile' }}</h3>

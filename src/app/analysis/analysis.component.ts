@@ -12,9 +12,9 @@ import { PersonCaseEvent } from '../forms/case-mask/case-mask.component';
 
 import { HypothesisMaskComponent } from './hypothesis-mask/hypothesis-mask.component';
 import { HypothesisListComponent } from './hypothesis-list/hypothesis-list.component';
-import { NotificationService } from '../notifications/notification.service';
 import { SplashDialogComponent } from '../ui/splash-dialog/splash-dialog.component';
 import { FullHypothesis } from './full-hypothesis';
+import { LogService } from '../log.service';
 
 type Hypothesis = Schema['Hypothesis']['type']
 type Person = Schema['Person']['type']
@@ -30,18 +30,20 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   private readonly PEOPLE_SORTER = (a: Person, b: Person) => a.surname.localeCompare(b.surname) || a.name.localeCompare(b.name)
 
-  userService = inject(UserProfileService)
-  dataService = inject(DataService)
+  private readonly userService = inject(UserProfileService)
+  private readonly dataService = inject(DataService)
+  private readonly logService = inject(LogService)
   private readonly route = inject(ActivatedRoute)
-  notificationService = inject(NotificationService)
-  escapeStack = inject(EscapeStack)
+  
+  private readonly escapeStack = inject(EscapeStack)
+
   main = inject(MainComponent)
 
   people = signal<Person[]>([])
   coldCases = signal<Event[]>([])
   selectedEvent = signal<Event | null>(null)
 
-  isEditing = computed(() => this.userService.user().editEnabled())
+  isEditingEnabled = computed(() => this.userService.user().editEnabled())
 
   selectedHypothesis = signal<FullHypothesis | null>(null)
   routeHypothesisId = signal<string | null>(null)
@@ -86,13 +88,15 @@ export class AnalysisComponent implements OnInit, OnDestroy {
       if (version !== this.routeSelectionVersion) return
 
       const event = this.coldCases().find(item => item.id === hypothesis.eventId)
-      if (!event) throw new Error(`L'evento dell'ipotesi "${id}" non è disponibile.`)
-
-      this.selectedEvent.set(event)
-      this.routeHypothesisId.set(id)
+      if (event) {
+        this.selectedEvent.set(event)
+        this.routeHypothesisId.set(id)
+      } else {
+        this.logService.report(`L'evento dell'ipotesi "${id}" non è disponibile.`)
+      }
     } catch (error) {
       if (version === this.routeSelectionVersion) {
-        console.error('Impossibile selezionare l’ipotesi richiesta.', error)
+        this.logService.reportWithCause('Impossibile selezionare l’ipotesi richiesta(' + id + ')', error)
       }
     }
   }
@@ -103,7 +107,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
       this.coldCases.set(events)
       this.selectedEvent.set(events[0] ?? null)
     } catch (e) {
-      console.error('Impossibile caricare i casi freddi.', e)
+      this.logService.reportWithCause('Impossibile caricare i cold case', e)
     }
   }
 
@@ -119,9 +123,9 @@ export class AnalysisComponent implements OnInit, OnDestroy {
       const peps = await this.dataService.loadPersons()
       this.people.set(peps.sort(this.PEOPLE_SORTER) ?? [])
     } catch (e) {
-      console.error('Impossibile caricare le persone.', e)
+      this.logService.reportWithCause('Impossibile caricare le persone nella sezione analisi', e)
     }
-  }  
+  }
 
   /** Refresh person's list if a person has been created, updated, or deleted */
   update(event: PersonCaseEvent) {
@@ -157,7 +161,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   openPopup(data: FullHypothesis | null = null) {
     this.selectedHypothesis.set(data)
-    if (!this.popupStatus.open() && this.isEditing()) {
+    if (!this.popupStatus.open() && this.isEditingEnabled()) {
       this.offEscape = this.escapeStack.push(() => this.closePopup())
       this.popupStatus.toggle(true)
     }
