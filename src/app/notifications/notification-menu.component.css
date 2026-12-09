@@ -5,6 +5,10 @@
   }*/
 }
 
+.notification-menu > .context-button {
+  position: relative;
+}
+
 .notification-badge {
   position: absolute;
   top: -0.15rem;

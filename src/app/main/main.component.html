@@ -44,7 +44,7 @@
         title="Admin"
         (click)="closeOverlays()"
       >
-        <span aria-hidden="true">⚙</span>
+        <span aria-hidden="true">📊</span>
         <span class="main-link-label">Admin</span>
       </a>
     }
@@ -54,7 +54,7 @@
         [(isOpen)]="isNotificationsMenuOpen"
         />
       <button type="button"
-        class="context-button emoji-tint"
+        class="context-button"
         [class.active]="botChatOpened()"
         [attr.aria-pressed]="botChatOpened()"
         aria-label="Chat IA"
@@ -67,8 +67,8 @@
         class="context-button"
         [class.active]="user().editEnabled()"
         [attr.aria-pressed]="user().editEnabled()"
-        aria-label="Modifica{{ user().editEnabled() ? ' abilitata!' : '' }}"
-        title="Modifica{{ user().editEnabled() ? ' abilitata!' : '' }}"
+        aria-label="{{ user().editEnabled() ? 'Disattiva' : 'Attiva' }} modifica"
+        title="{{ user().editEnabled() ? 'Disattiva' : 'Attiva' }} modifica"
         (click)="toggleEdit()"
       >
         ✎
@@ -97,7 +97,7 @@
             role="button"
             aria-label="Aiuto"
             title="Aiuto"
-            (click)="help.set({page: user().isMember() ? 'main' : 'guest', title: 'Pagina principale'}); closeOverlays();">
+            (click)="help.set({page: user().getId() ? 'main' : 'guest', title: 'Pagina principale'}); closeOverlays();">
             <span aria-hidden="true">?</span>
             Guida
           </button>

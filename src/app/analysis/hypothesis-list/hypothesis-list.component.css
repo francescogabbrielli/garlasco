@@ -2,7 +2,7 @@
   display: block;
   min-width: 0;
   width: 100%;
-  max-height: max(12rem, calc(100dvh - 19rem));
+  max-height: max(12rem, calc(100dvh - 18rem));
   overflow-y: auto;
   overscroll-behavior: contain;
 }

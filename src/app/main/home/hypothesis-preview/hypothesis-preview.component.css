@@ -1,9 +1,6 @@
 :host {
   display: block;
   min-width: 0;
-  max-height: max(12rem, calc(100dvh - 19rem));
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .preview-panel {

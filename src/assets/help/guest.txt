@@ -1,6 +1,6 @@
 <p>
         Benvenuti in questo esperimento di ricerca e indagine sui fatti di Garlasco. 
-        Come avrete notato, non si tratta di un riferimento agli utilizzatori di sostanze particolari, ma ovviamente ai fatti di cronaca nera attualmente sotto la lente di ingrandimento mediatica. 
+        Come avrete capito non si tratta di un riferimento agli utilizzatori di sostanze particolari, ma ovviamente ai fatti di cronaca nera attualmente sotto la lente di ingrandimento mediatica. 
         L'obiettivo è quello di raccogliere e catalogare gli eventi, le ipotesi e le analisi disponibili, con l'ausilio dell'intelligenza artificiale per migliorare la qualità dei dati e fornire strumenti di supporto alla comprensione del caso da un punto di vista il più possibile organico e documentale.
 </p>
 <p>
