@@ -97,7 +97,9 @@ describe('AdminComponent', () => {
     await harness.navigateByUrl('/admin/publication-requests/request-1');
     harness.detectChanges();
 
-    const requestsLink = [...adminElement.querySelectorAll<HTMLButtonElement>('.admin-nav-item')]
+    const requestsLink = Array.from(
+      adminElement.querySelectorAll<HTMLButtonElement>('.admin-nav-item'),
+    )
       .find(item => item.textContent?.includes('Richieste di pubblicazione'));
     expect(requestsLink?.classList.contains('active')).toBe(true);
   });

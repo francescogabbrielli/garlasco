@@ -1,13 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DataService } from '../../data.service';
+import { Schema } from '../../../../amplify/data/resource';
 
 import { HypothesisListComponent } from './hypothesis-list.component';
 import { FullHypothesis } from '../full-hypothesis';
 
+type Hypothesis = Schema['Hypothesis']['type'];
+
 describe('HypothesisListComponent', () => {
   let component: HypothesisListComponent;
   let fixture: ComponentFixture<HypothesisListComponent>;
-  let hypotheses: object[];
+  let hypotheses: Hypothesis[];
 
   beforeEach(async () => {
     hypotheses = [];
@@ -41,7 +44,7 @@ describe('HypothesisListComponent', () => {
       description: '',
       publicationRequest: async () => ({ data: null }),
       published: async () => ({ data: null }),
-    };
+    } as unknown as Hypothesis;
     const otherHypothesis = {
       ...hypothesis,
       id: 'hypothesis-2',

@@ -118,8 +118,11 @@ describe('MainComponent', () => {
   });
 
   it('toggles editing from the edit button', () => {
-    const button = fixture.nativeElement.querySelector('button[aria-label="Modifica"]');
+    const button = fixture.nativeElement.querySelector(
+      'button[aria-label$="modifica"]',
+    ) as HTMLButtonElement;
 
+    expect(button).not.toBeNull();
     expect(button.getAttribute('aria-pressed')).toBe('false');
     button.click();
     fixture.detectChanges();
