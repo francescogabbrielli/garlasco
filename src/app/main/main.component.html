@@ -134,7 +134,8 @@
               type="button"
               role="menuitem"
               aria-label="Entra"
-              routerLink="/welcome">
+              routerLink="/login"
+              [queryParams]="{ returnUrl }">
               <span aria-hidden="true">↪</span>
               Entra
             </button>

@@ -1,7 +1,7 @@
 import { Component, computed, HostListener, inject, OnDestroy, signal, effect, untracked, ViewChild } from '@angular/core';
 import { DataService } from '../data.service';
 import { EscapeStack } from '../escape-stack.service';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AmplifyAuthenticatorModule, AuthenticatorService } from '@aws-amplify/ui-angular';
 
 import { PREFERENCE_KEY_THEME, UserProfileService } from '../user-profile.service';
@@ -39,8 +39,12 @@ export class MainComponent implements OnDestroy {
   private readonly escapeStack = inject(EscapeStack)
   private readonly dataService = inject(DataService)
 
+  private readonly router = inject(Router)
+
   @ViewChild('mainSplash')
   private splash!:SplashDialogComponent;
+
+  returnUrl:string
 
   version = signal('0.0.0')
   appAuthor = signal('')
@@ -70,6 +74,7 @@ export class MainComponent implements OnDestroy {
   tableCount = signal("-")
 
   constructor() {
+    this.returnUrl = this.router.url
     this.applyTheme(this.isDarkTheme())
     this.systemThemeQuery.addEventListener('change', this.onSystemThemeChange)
 
@@ -143,6 +148,7 @@ export class MainComponent implements OnDestroy {
     if (force || confirm('Sei sicuro di voler uscire? Tutte le operazioni non salvate andranno perse.')) {
       this.userProfile.logOut()
       this.authenticator.signOut()
+      this.router.navigate(['/'])
     }
   }
 

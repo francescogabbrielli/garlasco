@@ -100,7 +100,7 @@ describe('MainComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('#login_button').textContent).toContain('Entra');
-    expect(fixture.nativeElement.querySelector('#login_button').getAttribute('routerLink')).toBe('/welcome');
+    expect(fixture.nativeElement.querySelector('#login_button').getAttribute('routerLink')).toBe('/login');
     expect(fixture.nativeElement.querySelector('#logout_button')).toBeNull();
   });
 

@@ -1,6 +1,5 @@
-import { Routes } from '@angular/router'
+import { Routes, Router } from '@angular/router'
 import { inject } from '@angular/core'
-import { Router } from '@angular/router'
 import { UserProfileService } from './user-profile.service'
 
 const adminAccessGuard = async () => {
@@ -37,6 +36,13 @@ export const routes: Routes = [
 				loadComponent: () =>
 					import('./main/home/home.component').then(
 						({ HomeComponent }) => HomeComponent
+					)
+			},
+			{
+				path: 'login',
+				loadComponent: () =>
+					import('./main/login-component').then(
+						({ LoginComponent }) => LoginComponent
 					)
 			},
 			{

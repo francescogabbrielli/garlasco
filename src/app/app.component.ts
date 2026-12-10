@@ -86,7 +86,7 @@ export class AppComponent  implements OnInit, OnDestroy {
   // Controlla se la rotta attuale è pubblica
   isPublicRoute(): boolean {
     const path = this.router.url.split(/[?#]/, 1)[0]
-    return !this.userService.user().getId() && (path === '/' || path === '' || path === '/privacy-policy');
+    return !this.userService.user().getId() && (path === '/' || path === '' || path === '/privacy-policy' || path.startsWith("/published/"));
   }
 
   ngOnInit() {
