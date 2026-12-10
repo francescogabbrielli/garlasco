@@ -100,13 +100,13 @@
             class="dialog"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="event-popup-title"
+            aria-labelledby="popup-title"
             (click)="$event.stopPropagation()"
         >
             <header>
                 <div>
                     <p class="eyebrow">Preview</p>
-                    <h1 id="event-popup-title">{{ selectedHypothesis()?.name ?? 'Anteprima ipotesi' }}</h1>
+                    <h1 id="popup-title">Ipotesi</h1>
                 </div>
 
                 <div class="context-controls">

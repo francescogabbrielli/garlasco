@@ -14,6 +14,7 @@ describe('HomeComponent', () => {
   let routeParams: BehaviorSubject<ParamMap>;
   const loadPublishedHypotheses = vi.fn();
   const getPublishedHypothesis = vi.fn();
+  const loadHypothesisActors = vi.fn();
   const loadColdCaseEvents = vi.fn();
   const report = vi.fn();
   const originalInnerWidth = window.innerWidth;
@@ -26,6 +27,8 @@ describe('HomeComponent', () => {
     routeParams = new BehaviorSubject(convertToParamMap({}));
     loadPublishedHypotheses.mockReset();
     getPublishedHypothesis.mockReset();
+    loadHypothesisActors.mockReset();
+    loadHypothesisActors.mockResolvedValue([]);
     loadColdCaseEvents.mockReset();
     report.mockReset();
     loadPublishedHypotheses.mockResolvedValue([
@@ -80,7 +83,7 @@ describe('HomeComponent', () => {
       providers: [
         {
           provide: DataService,
-          useValue: { loadPublishedHypotheses, getPublishedHypothesis, loadColdCaseEvents },
+          useValue: { loadPublishedHypotheses, getPublishedHypothesis, loadHypothesisActors, loadColdCaseEvents },
         },
         { provide: LogService, useValue: { report } },
         { provide: MainComponent, useValue: { help: { set: vi.fn() } } },

@@ -3,6 +3,7 @@ NEXT
 - AI hypothesis generation (similar to event)
 - make AI limit binding
 - user settings & nickname
+- login redirect for already members
 
 TODO: 0.3.1
 -----------
@@ -11,7 +12,7 @@ TODO: 0.3.1
 - auto-scroll publication-requests to direct link &check;
 - link hypotheses with their publication request and published item &check;
 - restyle layout for published hypothesis &check;
-- hypothesis preview &hellip;
+- hypothesis preview &check;
 
 TODO: 0.3.0
 -----------

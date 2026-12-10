@@ -392,15 +392,39 @@ export class DataService {
     return data as PublishedHypothesis
   }
 
-  async loadHypothesisActors(hypothesis: Hypothesis): Promise<HypothesisPerson[]> {
-    const data: HypothesisPerson[] = []
-    let token: string | null | undefined = null
+  async loadHypothesisActors(hypothesis: Hypothesis): Promise<HypothesisPerson[]>
+  async loadHypothesisActors(hypothesis: PublishedHypothesis): Promise<PublishedHypothesisPerson[]>
+  async loadHypothesisActors(hypothesisId: string): Promise<PublishedHypothesisPerson[]>
+  async loadHypothesisActors(hypothesisOrId: Hypothesis | PublishedHypothesis | string): Promise<HypothesisPerson[] | PublishedHypothesisPerson[]> {
+    if (typeof hypothesisOrId === 'string') {
+      const actors: PublishedHypothesisPerson[] = []
+      let nextToken: string | null | undefined
+      do {
+        const { data, errors, nextToken: token } = await client.models.HypothesisPublishedPerson.list({
+          filter: { hypothesisId: { eq: hypothesisOrId } },
+          nextToken,
+        })
+        if (errors?.length) {
+          throw new Error('Errore nel caricamento delle persone già pubblicate: ' + errors[0]?.message)
+        }
+        actors.push(...data)
+        nextToken = token
+      } while (nextToken)
+      return actors
+    }
+
+    if ('originalId' in hypothesisOrId) {
+      return this.loadHypothesisActors(hypothesisOrId.id)
+    }
+
+    const actors: HypothesisPerson[] = []
+    let nextToken: string | null | undefined
     do {
-      const page = await hypothesis.actors({ nextToken: token })
-      data.push(...page.data as HypothesisPerson[])
-      token = page.nextToken
-    } while (token)
-    return data as HypothesisPerson[]
+      const page = await hypothesisOrId.actors({ nextToken })
+      actors.push(...page.data as HypothesisPerson[])
+      nextToken = page.nextToken
+    } while (nextToken)
+    return actors
   }
 
   async saveHypothesis(hypothesis: any, previousActorsIds: string[], actors: {role: string, personId: string}[]): Promise<Hypothesis> {
@@ -552,11 +576,7 @@ export class DataService {
     }
 
     const originalActors = await this.loadHypothesisActors(hypothesis)
-    const publishedActors = await this.loadPublishedHypothesisActors(published.id)
-    const existingActorKeys = new Set(publishedActors.map(actor => `${actor.personId}\u0000${actor.role}`))
     for (const actor of originalActors) {
-      const key = `${actor.personId}\u0000${actor.role}`
-      if (existingActorKeys.has(key)) continue
       const { data: createdActor, errors: actorErrors } = await client.models.HypothesisPublishedPerson.create({
         hypothesisId: published.id,
         hypothesisName: published.name,
@@ -566,11 +586,10 @@ export class DataService {
       if (actorErrors?.length || !createdActor?.id) {
         throw new Error('Ipotesi pubblicata, ma non è stato possibile associare una persona: ' + (actorErrors?.[0]?.message ?? 'Associazione non creata'))
       }
-      existingActorKeys.add(key)
     }
   }
 
-  private async loadPublishedHypothesisActors(hypothesisId: string): Promise<PublishedHypothesisPerson[]> {
+  /*private async loadPublishedHypothesisActors(hypothesisId: string): Promise<PublishedHypothesisPerson[]> {
     const actors: PublishedHypothesisPerson[] = []
     let nextToken: string | null | undefined
     do {
@@ -585,7 +604,7 @@ export class DataService {
       nextToken = token
     } while (nextToken)
     return actors
-  }
+  }*/
 
   private async getPublicationRequesterName(ownerId?: string | null): Promise<string> {
     if (!ownerId) return 'Utente registrato'

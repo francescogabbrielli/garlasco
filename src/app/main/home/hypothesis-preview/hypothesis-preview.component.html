@@ -1,10 +1,16 @@
 <section class="preview-panel" aria-label="Anteprima dell'ipotesi pubblicata">
   @if (hypothesis(); as item) {
-    <p class="eyebrow">{{ item.eventName }}</p>
-    <h2>{{ item.name }}</h2>
+    <h3>{{ item.name }}</h3>
     <p class="description">{{ item.description }}</p>
 
+    <div>
+      @for (person of people(); track person.id) {
+        <span class="badge">{{ person.name }} {{ person.surname }}</span>
+      }
+    </div>
+
     <dl class="details">
+
       @if (item.createdBy) {
         <dt>Condivisa da</dt>
         <dd>{{ item.createdBy }}</dd>
@@ -13,31 +19,6 @@
       @if (item.createdAt; as createdAt) {
         <dt>Pubblicata</dt>
         <dd><time [attr.datetime]="createdAt">{{ createdAt | date: 'dd MMM yyyy' }}</time></dd>
-      }
-
-      @if (item.startDate; as startDate) {
-        <dt>Data iniziale</dt>
-        <dd><time [attr.datetime]="startDate">{{ startDate | date: 'dd MMM yyyy' }}</time></dd>
-      }
-
-      @if (item.endDate; as endDate) {
-        <dt>Data finale</dt>
-        <dd><time [attr.datetime]="endDate">{{ endDate | date: 'dd MMM yyyy' }}</time></dd>
-      }
-
-      @if (item.startPosition; as start) {
-        <dt>Posizione iniziale</dt>
-        <dd>{{ start.latitude }}, {{ start.longitude }} (raggio {{ start.radius }} m)</dd>
-      }
-
-      @if (item.endPosition; as end) {
-        <dt>Posizione finale</dt>
-        <dd>{{ end.latitude }}, {{ end.longitude }} (raggio {{ end.radius }} m)</dd>
-      }
-
-      @if (item.geoHash) {
-        <dt>Codice geografico</dt>
-        <dd>{{ item.geoHash }}</dd>
       }
     </dl>
 
