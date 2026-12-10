@@ -15,7 +15,9 @@
         [class.pending]="statusOf(request) === 'pending'"
         [class.approved]="statusOf(request) === 'approved'"
         [class.rejected]="statusOf(request) === 'rejected'"
-        (click)="request.remarks ? hypoSplash.show('Motivo del rifiuto: &quot;' + request.remarks + '&quot;') : statusOf(request)">
+        [aria-label]="statusAction(request)"
+        [title]="statusAction(request)"
+        (click)="onStatusClick(request)">
         {{ statusLabel(request) }}
       </a>
     }
