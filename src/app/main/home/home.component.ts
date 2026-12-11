@@ -94,6 +94,12 @@ export class HomeComponent implements OnInit, OnDestroy {
       return
     }
 
+    const selected = this.selectedHypothesis()
+    if (selected?.id === id) {
+      this.selectedEventName.set(selected.eventName)
+      return
+    }
+
     try {
       const hypothesis = await this.dataService.getPublishedHypothesis(id)
       if (version !== this.routeSelectionVersion) return

@@ -141,6 +141,17 @@ describe('HomeComponent', () => {
     ]);
   });
 
+  it('does not reload the selected hypothesis when its route param updates', async () => {
+    component.selectHypothesis(component.hypotheses()[0]);
+    await vi.waitFor(() => expect(loadHypothesisActors).toHaveBeenCalledTimes(1));
+
+    routeParams.next(convertToParamMap({ hypothesis: 'hypothesis-1' }));
+    await fixture.whenStable();
+
+    expect(getPublishedHypothesis).not.toHaveBeenCalled();
+    expect(loadHypothesisActors).toHaveBeenCalledTimes(1);
+  });
+
   it('opens the selected hypothesis preview in a popup on mobile', () => {
     window.innerWidth = 390;
     const card: HTMLElement = fixture.nativeElement.querySelector(
@@ -153,6 +164,7 @@ describe('HomeComponent', () => {
     expect(component.popupStatus()).toBe(true);
     expect(fixture.nativeElement.querySelector('.dialog app-hypothesis-preview').textContent)
       .toContain('Descrizione A');
+    expect(fixture.nativeElement.querySelectorAll('app-hypothesis-preview')).toHaveLength(1);
   });
 
   it('loads the published hypothesis and selects its matching cold case from the route id', async () => {

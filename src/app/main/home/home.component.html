@@ -84,9 +84,11 @@
         </div>
       </section>
 
-      <section class="preview">
-        <app-hypothesis-preview [hypothesis]="selectedHypothesis()"></app-hypothesis-preview>
-      </section>
+      @if (!popupStatus()) {
+        <section class="preview">
+          <app-hypothesis-preview [hypothesis]="selectedHypothesis()"></app-hypothesis-preview>
+        </section>
+      }
 
     </div>
     @if (selectionError()) {

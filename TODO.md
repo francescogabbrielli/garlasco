@@ -1,16 +1,17 @@
 TODO: 0.3.2
 -----------
-- AI hypothesis generation (similar to event)
+- AI hypothesis generation (similar to event) &hellip;
 - make AI credit limit binding & add also generations to credit consumers
 - user settings & nickname
-- login redirect for already members &hellip;
-- show persons with role in hypothesis preview &hellip;
+- show persons with role in hypothesis preview &check;
 - improve timeline slider usability
+- login redirect for already members &hellip;
 - BUGS:
     - hypothesis mask:
         - avoid reopening after publication 
         - close after delete
     - do not go into error after logout
+    - preview loading twice when hypothesis selected &check;
 
 TODO: 0.3.1
 -----------
