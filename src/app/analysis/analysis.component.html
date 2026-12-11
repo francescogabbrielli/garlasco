@@ -80,6 +80,14 @@
                 </div>
 
                 <div class="context-controls">
+                    @if (selectedHypothesis()?.published()) {
+                        <button
+                            class="context-button"
+                            type="button"
+                            aria-label="Vedi Pubblicata"
+                            title="Vedi Pubblicata"
+                            (click)="openPublished($event)">↗</button>
+                    }
                     <button
                         class="context-button"
                         type="button"

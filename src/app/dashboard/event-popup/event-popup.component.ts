@@ -17,6 +17,7 @@ import { TickbarComponent } from '../../ui/tickbar/tickbar.component';
 import { DEFAULT_COORDINATES } from '../../app.constants';
 import { DataService } from '../../data.service';
 import { PersonCaseEvent } from '../../forms/case-mask/case-mask.component';
+import { UtilsService } from '../../utils.serivce';
 
 type Coordinates = Schema['Coordinates']['type']
 type Event = Schema['Event']['type']
@@ -40,6 +41,7 @@ export class EventPopupComponent implements OnInit, OnDestroy {
   private offEscape?: () => void
 
   main = inject(MainComponent)
+  utils = inject(UtilsService)
 
   readonly submitError = signal('')
   readonly generating = signal(false)
@@ -99,10 +101,6 @@ export class EventPopupComponent implements OnInit, OnDestroy {
         }
       }
     })
-  }
-
-  isUrl(url:string) {
-    return url.match(/^(https?:\/\/)?([\w-]+(\.[\w-]+)+)([\w.,@?^=%&:/~+#-]*[\w@?^=%&/~+#-])?$/) !== null
   }
 
   // ----------------------------

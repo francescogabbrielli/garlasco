@@ -230,7 +230,7 @@
         </fieldset>
 
         <div class="actions-panel">
-            @if (hypothesis()?.id) {
+            @if (hypothesis()?.id && !fullHypothesis()?.published()) {
             <button class="danger-button" type="button" [disabled]="isSaving()" (click)="deleteHypothesis()">
                 <span aria-hidden="true">✖</span>
                 'Elimina'

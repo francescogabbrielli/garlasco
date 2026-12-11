@@ -10,9 +10,9 @@ type Person = Schema['Person']['type']
 type Coordinates = Schema['Coordinates']['type']
 
 type SelectedActor = {
-  rowId: number;
-  personId: string;
-  personQuery: string;
+  rowId: number
+  personId: string
+  personQuery: string
   role: string
 }
 

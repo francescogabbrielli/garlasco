@@ -1,9 +1,16 @@
-NEXT
-----
+TODO: 0.3.2
+-----------
 - AI hypothesis generation (similar to event)
-- make AI limit binding
+- make AI credit limit binding & add also generations to credit consumers
 - user settings & nickname
-- login redirect for already members
+- login redirect for already members &hellip;
+- show persons with role in hypothesis preview &hellip;
+- improve timeline slider usability
+- BUGS:
+    - hypothesis mask:
+        - avoid reopening after publication 
+        - close after delete
+    - do not go into error after logout
 
 TODO: 0.3.1
 -----------
@@ -23,7 +30,7 @@ TODO: 0.3.0
 - define retention policy (ttl) for conversation data &check;
 - define AI rate limits &check;
 - guest access & better management of user disconnected &check;
-
+ 
 TODO: 0.2.3
 -----------
 - bugfix:

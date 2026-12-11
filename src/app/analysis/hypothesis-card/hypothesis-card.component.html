@@ -17,7 +17,7 @@
         [class.rejected]="statusOf(request) === 'rejected'"
         [aria-label]="statusAction(request)"
         [title]="statusAction(request)"
-        (click)="onStatusClick(request)">
+        (click)="onStatusClick($event, request)">
         {{ statusLabel(request) }}
       </a>
     }

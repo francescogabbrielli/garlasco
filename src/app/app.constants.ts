@@ -22,3 +22,4 @@ export const DEFAULT_COORDINATES = {
     radius: 1000,
 }
 
+

@@ -3,13 +3,32 @@
     <h3>{{ item.name }}</h3>
     <p class="description">{{ item.description }}</p>
 
-    <div>
+    <fieldset class="details">
+      <legend>Persone</legend>
       @for (person of people(); track person.id) {
-        <span class="badge">{{ person.name }} {{ person.surname }}</span>
+        <dt>{{ person.role }}</dt>
+        <dd>{{ person.personName }}</dd>
       }
-    </div>
+    </fieldset>
 
-    <dl class="details">
+    @if (item.sources?.length) {
+      <fieldset class="details">
+        <legend>Fonti</legend>
+          @for (source of item.sources; track $index) {
+            <dd>
+            @if (utils.isUrl(source)) {
+                <a [href]="source" target="_blank">{{ source }} ↗</a>
+            } @else {
+              {{ source }}
+            }
+            </dd>
+          }
+      </fieldset>
+    }
+
+    <fieldset class="details">
+
+      <legend>Pubblicazione</legend>
 
       @if (item.createdBy) {
         <dt>Condivisa da</dt>
@@ -17,19 +36,11 @@
       }
 
       @if (item.createdAt; as createdAt) {
-        <dt>Pubblicata</dt>
+        <dt>In data</dt>
         <dd><time [attr.datetime]="createdAt">{{ createdAt | date: 'dd MMM yyyy' }}</time></dd>
       }
-    </dl>
+    </fieldset>
 
-    @if (item.sources?.length) {
-      <h3>Fonti</h3>
-      <ul class="sources">
-        @for (source of item.sources; track $index) {
-          <li>{{ source }}</li>
-        }
-      </ul>
-    }
   } @else {
     <p class="empty-state">Seleziona un’ipotesi per visualizzarne tutti i dettagli.</p>
   }

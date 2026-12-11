@@ -4,7 +4,6 @@ import { DataService } from '../../data.service';
 import type { Schema } from '../../../../amplify/data/resource';
 import { FullHypothesis } from '../full-hypothesis';
 import { SplashDialogComponent } from '../../ui/splash-dialog/splash-dialog.component';
-import { Router } from '@angular/router';
 
 type HypothesisPerson = Schema['HypothesisPerson']['type']
 type Person = Schema['Person']['type']
@@ -19,8 +18,6 @@ type PublicationRequest = Schema['PublicationRequest']['type']
 export class HypothesisCardComponent implements OnInit {
 
   private readonly dataService = inject(DataService)
-
-  private readonly router = inject(Router)
 
   @ViewChild('hypoSplash')
   hypoSplash!: SplashDialogComponent
@@ -40,7 +37,7 @@ export class HypothesisCardComponent implements OnInit {
 
   statusLabel(request: PublicationRequest): string {
     switch (this.statusOf(request)) {
-      case 'approved': return 'Approvata'
+      case 'approved': return 'Approvata ↗'
       case 'rejected': return 'Rifiutata'
       default: return 'In attesa'
     }
@@ -67,13 +64,14 @@ export class HypothesisCardComponent implements OnInit {
     }
   }
 
-  onStatusClick(request: PublicationRequest) {
+  onStatusClick(event: Event, request: PublicationRequest) {
+    event.stopPropagation()
     if (request.status === 'rejected')
       this.hypoSplash.show('Motivo del rifiuto: "' + request.remarks + '"')
     else if (request.status === 'approved')
       request.hypothesis()
         .then(res => res?.data?.published())
-        .then(pub => this.router.navigate(['/published', pub?.data?.id]))
+        .then(pub => window.open(`/published/${pub?.data?.id}`, 'preview', 'noopener,noreferrer'))
   }
 
 }

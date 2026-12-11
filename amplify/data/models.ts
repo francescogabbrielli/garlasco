@@ -112,6 +112,7 @@ const hypothesisPersonFields = (modelName: string) => ({
   person: a.belongsTo('Person', 'personId'),
 
   hypothesisName: a.string(),
+  personName: a.string()
 })
 
 const protectedOwner = () => ({
@@ -172,6 +173,7 @@ export const HypothesisPublished = a.model({
 export const HypothesisPublishedPerson = a.model(
   {...hypothesisPersonFields('HypothesisPublished')})
     .authorization(hypothesisPublishedPermissions)
+
 
 export const PublicationRequest = a.model({
   ...protectedOwner(),

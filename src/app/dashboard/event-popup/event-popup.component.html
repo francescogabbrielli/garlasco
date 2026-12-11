@@ -125,7 +125,7 @@
         <ul class="sources">
         @for (source of sources; track source) {
           <li>
-            @if (isUrl(source)) {
+            @if (utils.isUrl(source)) {
               <a [href]="source" target="_blank">{{source}}</a>
             } @else {
               <span>{{source}}</span>

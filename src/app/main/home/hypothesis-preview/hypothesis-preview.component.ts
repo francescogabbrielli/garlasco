@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, input, inject, signal, effect } from '@angular/core';
 import { Schema } from '../../../../../amplify/data/resource';
 import { DataService } from '../../../data.service';
+import { UtilsService } from '../../../utils.serivce';
 
 type PublishedHypothesis = Schema['HypothesisPublished']['type']
 type PublishedHypothesisPerson = Schema['HypothesisPublishedPerson']['type']
@@ -17,9 +18,11 @@ export class HypothesisPreviewComponent {
 
   private readonly dataService = inject(DataService)
 
+  utils = inject(UtilsService)
+
   hypothesis = input<PublishedHypothesis | null>(null)
 
-  people = signal<Person[]>([])
+  people = signal<PublishedHypothesisPerson[]>([])
 
   constructor() {
     effect(() => {
@@ -27,9 +30,9 @@ export class HypothesisPreviewComponent {
       const h = this.hypothesis()
       if (!h) return
       void (async () => {
-        const hpList: PublishedHypothesisPerson[] = await this.dataService.loadHypothesisActors(h)
-        const list = await Promise.all(hpList.map(async (p) => (await p.person()).data!))
-        if (this.hypothesis()?.id === h.id) this.people.set(list)
+        this.people.set(await this.dataService.loadHypothesisActors(h))
+        //const list = await Promise.all(hpList.map(async (p) => (await p.person()).data!))
+        //if (this.hypothesis()?.id === h.id) this.people.set(list)
       })()
     })
   }

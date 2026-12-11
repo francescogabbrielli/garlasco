@@ -10,6 +10,7 @@ import { SplashDialogComponent } from '../../ui/splash-dialog/splash-dialog.comp
 
 import { CaseMaskComponent, PersonCaseEvent } from '../../forms/case-mask/case-mask.component';
 import { LogService } from '../../log.service';
+import { FullHypothesis } from '../full-hypothesis';
 
 type Hypothesis = Schema['Hypothesis']['type']
 type Person = Schema['Person']['type']
@@ -34,6 +35,8 @@ export class HypothesisMaskComponent extends CaseMaskComponent {
   modified = output<boolean>()
 
   submitError = model('')
+
+  fullHypothesis = computed(() => this.hypothesis() ? new FullHypothesis(this.hypothesis()!) : null)
 
   @ViewChild('hypothesisSplash')
   private splash!: SplashDialogComponent
@@ -193,7 +196,7 @@ export class HypothesisMaskComponent extends CaseMaskComponent {
 
   async deleteHypothesis(): Promise<void> {
     const id = this.hypothesis()?.id
-    if (!id) return
+    if (!id || this.fullHypothesis()?.published()) return
     if (!confirm('Sei sicuro di voler eliminare questa ipotesi?')) return
 
     this.isSaving.set(true)

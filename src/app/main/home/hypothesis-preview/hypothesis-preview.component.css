@@ -35,6 +35,15 @@
   gap: .45rem .75rem;
   margin: 1rem 0;
   font-size: .85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+
+  legend {
+    font-style: italic;
+    color: var(--text-muted);
+    padding: 0.5rem;
+  }
 }
 
 .details dt {

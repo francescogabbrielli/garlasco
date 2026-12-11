@@ -159,6 +159,11 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     }
   }
 
+  openPublished(event: globalThis.Event) {
+    event.stopPropagation()
+    window.open(`/published/${this.selectedHypothesis()?.published()?.id}`, '_blank', 'noopener,noreferrer')
+  }
+
   openPopup(data: FullHypothesis | null = null) {
     this.selectedHypothesis.set(data)
     if (!this.popupStatus.open() && this.isEditingEnabled()) {

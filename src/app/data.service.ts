@@ -394,40 +394,19 @@ export class DataService {
 
   async loadHypothesisActors(hypothesis: Hypothesis): Promise<HypothesisPerson[]>
   async loadHypothesisActors(hypothesis: PublishedHypothesis): Promise<PublishedHypothesisPerson[]>
-  async loadHypothesisActors(hypothesisId: string): Promise<PublishedHypothesisPerson[]>
-  async loadHypothesisActors(hypothesisOrId: Hypothesis | PublishedHypothesis | string): Promise<HypothesisPerson[] | PublishedHypothesisPerson[]> {
-    if (typeof hypothesisOrId === 'string') {
-      const actors: PublishedHypothesisPerson[] = []
-      let nextToken: string | null | undefined
-      do {
-        const { data, errors, nextToken: token } = await client.models.HypothesisPublishedPerson.list({
-          filter: { hypothesisId: { eq: hypothesisOrId } },
-          nextToken,
-        })
-        if (errors?.length) {
-          throw new Error('Errore nel caricamento delle persone già pubblicate: ' + errors[0]?.message)
-        }
-        actors.push(...data)
-        nextToken = token
-      } while (nextToken)
-      return actors
-    }
-
-    if ('originalId' in hypothesisOrId) {
-      return this.loadHypothesisActors(hypothesisOrId.id)
-    }
-
-    const actors: HypothesisPerson[] = []
+  async loadHypothesisActors(hypothesis: Hypothesis | PublishedHypothesis): Promise<HypothesisPerson[] | PublishedHypothesisPerson[]> {
+    type PersonType = HypothesisPerson | PublishedHypothesisPerson
+    const actors: PersonType[] = []
     let nextToken: string | null | undefined
     do {
-      const page = await hypothesisOrId.actors({ nextToken })
-      actors.push(...page.data as HypothesisPerson[])
+      const page = await hypothesis.actors({ nextToken })
+      actors.push(...page.data as PersonType[])
       nextToken = page.nextToken
     } while (nextToken)
     return actors
   }
 
-  async saveHypothesis(hypothesis: any, previousActorsIds: string[], actors: {role: string, personId: string}[]): Promise<Hypothesis> {
+  async saveHypothesis(hypothesis: any, previousActorsIds: string[], actors: {role: string, personId: string, personQuery:string}[]): Promise<Hypothesis> {
     const { data, errors } = hypothesis.id
       ? await client.models.Hypothesis.update(hypothesis as any)
       : await client.models.Hypothesis.create(hypothesis as any)
@@ -445,11 +424,12 @@ export class DataService {
       const { errors: actorErrors } = await client.models.HypothesisPerson.create({
         hypothesisId: data.id,
         hypothesisName: data.name,
+        personName: actor.personQuery,
         personId: actor.personId,
         role: actor.role.trim(),
       })
       if (actorErrors?.length) {
-        throw new Error(`L’ipotesi è stata salvata, ma non è stato possibile associare ${actor.personId}: ${actorErrors[0].message}`)
+        throw new Error(`L’ipotesi è stata salvata, ma non è stato possibile associare '${actor.personQuery}': ${actorErrors[0].message}`)
       }
     }
 
@@ -580,6 +560,7 @@ export class DataService {
       const { data: createdActor, errors: actorErrors } = await client.models.HypothesisPublishedPerson.create({
         hypothesisId: published.id,
         hypothesisName: published.name,
+        personName: actor.personName,
         personId: actor.personId,
         role: actor.role,
       })
@@ -588,23 +569,6 @@ export class DataService {
       }
     }
   }
-
-  /*private async loadPublishedHypothesisActors(hypothesisId: string): Promise<PublishedHypothesisPerson[]> {
-    const actors: PublishedHypothesisPerson[] = []
-    let nextToken: string | null | undefined
-    do {
-      const { data, errors, nextToken: token } = await client.models.HypothesisPublishedPerson.list({
-        filter: { hypothesisId: { eq: hypothesisId } },
-        nextToken,
-      })
-      if (errors?.length) {
-        throw new Error('Errore nel caricamento delle persone già pubblicate: ' + errors[0]?.message)
-      }
-      actors.push(...data)
-      nextToken = token
-    } while (nextToken)
-    return actors
-  }*/
 
   private async getPublicationRequesterName(ownerId?: string | null): Promise<string> {
     if (!ownerId) return 'Utente registrato'

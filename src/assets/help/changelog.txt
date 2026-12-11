@@ -1,9 +1,16 @@
 <div class="changelog">
 
-    <h2>0.3.1 - Bugfixes urgenti x nuova versione</h2>
+    <h2>0.3.2 - Preview Ipotesi e Generazione con IA</h2>
     <ul>
-        <li>Elminazione ipotesi</li>
-        <li>Pagine mancanti nella guida</li>
+        <li>Generazione ipotesi con IA</li>
+        <li>Preview completa con persone e ruolo</li>
+        <li>Impostazione utente (con aggiunta del nickname)</li>
+    </ul>
+
+    <h2>0.3.1 - Bugfixes e correzioni urgenti x nuova versione</h2>
+    <ul>
+        <li>BUG: Eliminazione ipotesi</li>
+        <li>BUG: Pagine mancanti nella guida</li>
         <li>Collegamento tra ipotesi, notifiche e pubblicazione</li>
         <li>Layout uniformato tra analisi ipotesi e ipotesi pubblicate</li>
     </ul>
@@ -76,4 +83,5 @@
         <li>Inserimento eventi e modifica eventi</li>
         <li>Implementazione rudimentale dei chat bot IA</li>
     </ul>
+    
 </div>
