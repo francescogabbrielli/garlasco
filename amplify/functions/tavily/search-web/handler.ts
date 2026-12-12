@@ -1,26 +1,5 @@
 import { BotServiceError } from "../../../data/bots"
-import { requestTavily } from "../tavily-utils"
-
-interface TavilySearchResponse {
-  results: {
-    title: string
-    url: string
-    content: string
-  }[]
-}
-
-function isTavilySearchResponse(value: unknown): value is TavilySearchResponse {
-  if (typeof value !== 'object' || value === null) return false
-  if (!('results' in value) || !Array.isArray(value.results)) return false
-
-  return value.results.every(result =>
-    typeof result === 'object' &&
-    result !== null &&
-    'title' in result && typeof result.title === 'string' &&
-    'url' in result && typeof result.url === 'string' &&
-    'content' in result && typeof result.content === 'string'
-  )
-}
+import { isTavilySearchResponse, requestTavily } from "../tavily-utils"
 
 export const handler = async (
   event:

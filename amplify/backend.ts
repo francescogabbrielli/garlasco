@@ -8,6 +8,7 @@ import { data } from './data/resource';
 import { inferenceModelId } from './data/bots-defs';
 import { storage } from './storage/resource';
 import { generateEventFn } from './functions/generate-event/resource';
+import { generateHypothesisFn } from './functions/generate-hypothesis/resource';
 import { sendEmailFn } from './functions/send-email/resource';
 import { authPostConfirmationFn } from './functions/auth-post-confirmation/resource';
 import { getTableCountFn } from './functions/get-table-count/resource';
@@ -32,6 +33,7 @@ const backend = defineBackend({
 
   //lambdas
   generateEventFn,
+  generateHypothesisFn,
   sendEmailFn,
   authPostConfirmationFn,
   getTableCountFn,
@@ -104,8 +106,14 @@ for (const toolFunction of [
   backend.searchWebFn,
   backend.mapWebsiteFn,
   backend.extractWebContentFn,
+  backend.generateEventFn,
+  backend.generateHypothesisFn,
 ]) {
-  dailyAiUsageTable.grant(toolFunction.resources.lambda, 'dynamodb:UpdateItem');
+  dailyAiUsageTable.grant(
+    toolFunction.resources.lambda,
+    'dynamodb:GetItem',
+    'dynamodb:UpdateItem'
+  );
   toolFunction.resources.cfnResources.cfnFunction.addPropertyOverride(
     'Environment.Variables.DAILY_AI_USAGE_TABLE_NAME',
     dailyAiUsageTable.tableName
@@ -144,6 +152,18 @@ backend.generateEventFn.resources.lambda.addToRolePolicy(
       'aws-marketplace:Subscribe'
     ],
     resources: ['*'], // È consigliabile limitare la risorsa all'ARN SES in produzione
+  }),
+)
+
+backend.generateHypothesisFn.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: [
+      'bedrock:InvokeModel',
+      'bedrock:InvokeModelWithResponseStream',
+      'aws-marketplace:ViewSubscriptions',
+      'aws-marketplace:Subscribe'
+    ],
+    resources: ['*'],
   }),
 )
 

@@ -311,6 +311,21 @@ export class BotChatComponent implements OnDestroy {
     const session = this.sessions()[id]
     // console.log("MSG CHAT " + id, { text, busy: session.busy, hidden })
     if (session.busy) return
+
+    await this.loadDailyAiUsage()
+    if (this.dailyAiUsageError()) {
+      this.updateSession(id, {
+        error: 'Impossibile verificare il limite giornaliero dei crediti AI. Riprova più tardi.'
+      })
+      return
+    }
+    if (this.dailyAiUsage() >= this.maxUserAiUsage) {
+      this.updateSession(id, {
+        error: `Hai raggiunto il limite giornaliero di ${this.maxUserAiUsage} crediti AI.`
+      })
+      return
+    }
+
     const localId = crypto.randomUUID()
 
     this.updateSession(id, {

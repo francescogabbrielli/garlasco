@@ -80,6 +80,15 @@
                 </div>
 
                 <div class="context-controls">
+                    @if (!selectedHypothesis() && selectedEvent()) {
+                    <button
+                        class="context-button"
+                        type="button"
+                        aria-label="Genera ipotesi con IA"
+                        title="Genera ipotesi con IA"
+                        [disabled]="generatingHypothesis()"
+                        (click)="generateHypothesis()">🪄</button>
+                    }
                     @if (selectedHypothesis()?.published()) {
                         <button
                             class="context-button"
@@ -112,7 +121,7 @@
                 }
 
                 <div class="scrollable">
-                    <app-hypothesis-mask id="hypothesis-mask" 
+                    <app-hypothesis-mask #hypothesisMask id="hypothesis-mask"
                         [hypothesis]="selectedHypothesis()?.hypothesis ?? null"
                         [event]="event"
                         [people]="people()"

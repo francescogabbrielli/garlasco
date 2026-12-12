@@ -10,7 +10,6 @@ import {
   WebsiteMapResponse 
 } from './tavily';
 import { analyst, detective, researcher } from './bots-defs';
-import { generateEventFn } from '../functions/generate-event/resource';
 import { sendEmailFn } from '../functions/send-email/resource';
 import { getTableCountFn } from '../functions/get-table-count/resource';
 import { listUsersFn } from '../functions/list-users/resource';
@@ -22,6 +21,7 @@ import { sendNotificationFn } from '../functions/send-notification/resource';
 import { publicationRequestNotificationFn } from '../functions/publication-request-notification/resource';
 import { recordBedrockUsageFn } from '../functions/record-bedrock-usage/resource';
 import { AppNotification } from './models';
+import { GeneratedEvent, generateEvent, GeneratedHypothesis, generateHypothesis } from './generation';
 
 const BotEventCreated = a.customType({
   id: a.id().required(),
@@ -100,23 +100,6 @@ const searchEventsByPerson = a.query()
   .handler(a.handler.function(searchEventsByPersonFn))
   .authorization(allow => allow.groups(['Member', 'Editor', 'Admin']))
 
-// AI generation can't return required AWSDateTime fields, so dates are ISO 8601 strings
-const GeneratedEvent = a.customType({
-  type: a.ref('EventType').required(),
-  name: a.string().required(),
-  description: a.string().required(),
-  startDate: a.string().required(),
-  startPosition: a.ref('Coordinates'),
-  sources: a.string().required().array(),
-})
-
-const generateEvent = a.query()
-  .arguments({
-    description: a.string().required(),
-  })
-  .returns(a.ref('GeneratedEvent'))
-  .handler(a.handler.function(generateEventFn))
-  .authorization((allow) => allow.authenticated())
 
 const EmailResponse = a.customType({
   success: a.boolean(),
@@ -244,6 +227,8 @@ const schema = a.schema({
   
   GeneratedEvent,
   generateEvent,
+  GeneratedHypothesis,
+  generateHypothesis,
 
   EmailResponse,
   sendEmail,

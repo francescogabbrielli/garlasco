@@ -369,6 +369,19 @@ describe('BotChatComponent', () => {
     })
   })
 
+  it('does not send a bot request when the daily AI credit limit is reached', async () => {
+    getDailyAiUsage.mockResolvedValue({
+      data: { credits: 10 },
+      errors: undefined
+    })
+
+    await send()
+
+    expect(routes.analyst.create).not.toHaveBeenCalled()
+    expect(routes.analyst.sendMessage).not.toHaveBeenCalled()
+    expect(component.session().error).toContain('limite giornaliero')
+  })
+
   it('does not allow a second send while the bot is responding', async () => {
     await send('Prima domanda');
     await send('Seconda domanda');

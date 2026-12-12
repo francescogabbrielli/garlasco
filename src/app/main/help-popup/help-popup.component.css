@@ -15,10 +15,10 @@
     margin: 0 0 1rem 0;
 }
 
-.help-content p {
-    opacity: 0.8;
-    font-size: 0.9rem;
-    line-height: 1.2rem;
+:host ::ng-deep .help-content p {
+    opacity: 0.85;
+    font-size: 0.95rem;
+    line-height: 1.25rem;
     text-align: justify;
 }
 

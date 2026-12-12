@@ -15,6 +15,9 @@ import { HypothesisListComponent } from './hypothesis-list/hypothesis-list.compo
 import { SplashDialogComponent } from '../ui/splash-dialog/splash-dialog.component';
 import { FullHypothesis } from './full-hypothesis';
 import { LogService } from '../log.service';
+import { generateClient } from 'aws-amplify/data';
+
+const client = generateClient<Schema>();
 
 type Hypothesis = Schema['Hypothesis']['type']
 type Person = Schema['Person']['type']
@@ -51,6 +54,9 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   @ViewChild('list')
   private list!:HypothesisListComponent
 
+  @ViewChild('hypothesisMask')
+  private hypothesisMask?: HypothesisMaskComponent
+
   @ViewChild('splash')
   private splash!:SplashDialogComponent
 
@@ -64,6 +70,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
       this.popupStatus.open.set(visible)
     }
   }
+  readonly generatingHypothesis = signal(false)
 
   private offEscape?: () => void
   private routeSubscription?: Subscription
@@ -147,6 +154,36 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   createNewHypothesis() {
     this.openPopup()
+  }
+
+  async generateHypothesis(): Promise<void> {
+    const event = this.selectedEvent()
+    if (!event) return
+
+    const description = prompt('Descrivi l’ipotesi da generare con IA')?.trim()
+    if (!description) return
+
+    this.generatingHypothesis.set(true)
+    this.popupStatus.error.set('')
+    try {
+      this.main.isLoading.set(true)
+      const { data, errors } = await client.queries.generateHypothesis({
+        description,
+        eventName: event.name,
+        eventDescription: event.description,
+        eventStartDate: event.startDate,
+      })
+      if (errors?.length || !data) throw new Error(errors?.[0]?.message ?? 'Nessun risultato')
+      if (!this.hypothesisMask) throw new Error('Il modulo ipotesi non è pronto')
+      this.hypothesisMask.applyGenerated(data)
+    } catch (error) {
+      this.popupStatus.error.set(
+        'Generazione ipotesi non riuscita (' + (error instanceof Error ? error.message : String(error)) + ')'
+      )
+    } finally {
+      this.generatingHypothesis.set(false)
+      this.main.isLoading.set(false)
+    }
   }
 
   async publishHypothesis() {

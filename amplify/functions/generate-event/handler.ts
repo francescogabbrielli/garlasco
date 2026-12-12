@@ -1,5 +1,8 @@
 import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
+import { BotServiceError } from '../../data/bots';
 import { EVENT_TYPES } from '../../data/enums';
+import { assertDailyAiUsageBelowLimit, incrementDailyAiUsage } from '../../utils/daily-ai-usage';
+import { isTavilySearchResponse, requestTavily } from '../tavily/tavily-utils';
 
 const MODEL_ID = 'global.anthropic.claude-haiku-4-5-20251001-v1:0';
 
@@ -47,25 +50,30 @@ const EVENT_TOOL = {
   },
 };
 
-interface TavilyResult { title: string; url: string; content: string }
-
-async function search(query: string): Promise<TavilyResult[]> {
-  const res = await fetch('https://api.tavily.com/search', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${process.env['TAVILY_API_KEY']}`,
-    },
-    body: JSON.stringify({ query, search_depth: 'basic', max_results: 6 }),
-  });
-  if (!res.ok) throw new Error(`Tavily search failed: ${res.status}`);
-  const body = await res.json() as { results?: TavilyResult[] };
-  return body.results ?? [];
-}
-
-export const handler = async (event: { arguments: { description: string } }) => {
+export const handler = async (
+  event: {
+    arguments: { description: string };
+    identity?: { sub?: unknown };
+  },
+  context: { awsRequestId: string }
+) => {
   const description = event.arguments.description;
-  const results = await search(`${description}`);
+  const response = await requestTavily('search', {
+    query: description,
+    search_depth: 'basic',
+    max_results: 6,
+  }, context, typeof event.identity?.sub === 'string' ? event.identity.sub : undefined);
+  const userId = typeof event.identity?.sub === 'string' ? event.identity.sub : '';
+  await assertDailyAiUsageBelowLimit(userId);
+  if (!isTavilySearchResponse(response)) {
+    throw new BotServiceError({
+      source: 'TAVILY',
+      code: 'TAVILY_INVALID_RESPONSE',
+      message: 'La risposta del servizio di ricerca web non rispetta il formato atteso.',
+      retryable: true,
+    });
+  }
+  const results = response.results;
   const sources = results
     .map((r, i) => `[${i + 1}] ${r.title} (${r.url})\n${r.content}`)
     .join('\n\n');
@@ -83,6 +91,8 @@ export const handler = async (event: { arguments: { description: string } }) => 
     },
   }));
 
+  if (!out.usage?.outputTokens) throw new Error('The model returned no output token usage');
+  await incrementDailyAiUsage(userId, out.usage.outputTokens / 1000);
   const block = out.output?.message?.content?.find((c) => c.toolUse);
   if (!block?.toolUse?.input) throw new Error('The model returned no event');
   return block.toolUse.input;

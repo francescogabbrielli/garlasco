@@ -15,6 +15,7 @@ import { FullHypothesis } from '../full-hypothesis';
 type Hypothesis = Schema['Hypothesis']['type']
 type Person = Schema['Person']['type']
 type Event = Schema['Event']['type']
+type GeneratedHypothesis = Schema['GeneratedHypothesis']['type']
 
 @Component({
   selector: 'app-hypothesis-mask',
@@ -70,6 +71,28 @@ export class HypothesisMaskComponent extends CaseMaskComponent {
   }
 
   readonly isSaving = signal(false)
+
+  applyGenerated(generated: GeneratedHypothesis): void {
+    this.form.patchValue({
+      name: generated.name,
+      description: generated.description,
+      start: {
+        date: this.dateToLocalInput(generated.startDate),
+        latitude: generated.startPosition ? this.COORDS_FORMAT.format(generated.startPosition.latitude) : null,
+        longitude: generated.startPosition ? this.COORDS_FORMAT.format(generated.startPosition.longitude) : null,
+        radius: generated.startPosition ? String(generated.startPosition.radius) : null,
+      },
+      end: {
+        date: this.dateToLocalInput(generated.endDate),
+        latitude: generated.endPosition ? this.COORDS_FORMAT.format(generated.endPosition.latitude) : null,
+        longitude: generated.endPosition ? this.COORDS_FORMAT.format(generated.endPosition.longitude) : null,
+        radius: generated.endPosition ? String(generated.endPosition.radius) : null,
+      },
+    })
+    this.sources.set(generated.sources ?? [])
+    this.maskModified(true)
+    this.form.markAsTouched()
+  }
 
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),

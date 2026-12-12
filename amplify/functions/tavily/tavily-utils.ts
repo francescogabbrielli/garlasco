@@ -1,11 +1,32 @@
 import { env } from 'process';
 import { type BotError, BotServiceError } from '../../data/bots';
-import { incrementDailyAiUsage } from '../../utils/daily-ai-usage';
+import { assertDailyAiUsageBelowLimit, incrementDailyAiUsage } from '../../utils/daily-ai-usage';
 
 type TavilyEndpoint = 'search' | 'crawl' | 'map' | 'extract';
 
+export interface TavilySearchResult {
+  title: string;
+  url: string;
+  content: string;
+}
+
+export interface TavilySearchResponse {
+  results: TavilySearchResult[];
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+export function isTavilySearchResponse(value: unknown): value is TavilySearchResponse {
+  if (!isRecord(value) || !Array.isArray(value['results'])) return false;
+
+  return value['results'].every(result =>
+    isRecord(result) &&
+    typeof result['title'] === 'string' &&
+    typeof result['url'] === 'string' &&
+    typeof result['content'] === 'string'
+  );
 }
 
 function resultCount(response: unknown): number {
@@ -82,6 +103,16 @@ export async function requestTavily(
   context: any,
   userId?: string
 ): Promise<unknown> {
+  if (!userId) {
+    throw new BotServiceError({
+      source: 'APPLICATION',
+      code: 'AUTHENTICATED_USER_REQUIRED',
+      message: 'È necessario accedere per utilizzare le funzioni AI.',
+      retryable: false,
+    });
+  }
+  await assertDailyAiUsageBelowLimit(userId);
+
   let response: Response
 
   try {
@@ -134,6 +165,7 @@ export async function requestTavily(
       if (!userId) throw new Error('Authenticated user identity is required.');
       await incrementDailyAiUsage(userId, credits);
     } catch (cause) {
+      if (cause instanceof BotServiceError) throw cause;
       console.error('Failed to record Tavily usage', {
         lambdaRequestId: context.awsRequestId,
         cause,

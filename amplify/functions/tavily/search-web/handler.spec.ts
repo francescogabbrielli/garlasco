@@ -10,6 +10,9 @@ vi.mock('@aws-sdk/client-dynamodb', () => ({
   DynamoDBClient: class {
     send = dynamodbSend;
   },
+  GetItemCommand: class {
+    constructor(public input: unknown) {}
+  },
   UpdateItemCommand: class {
     constructor(public input: unknown) {}
   }
@@ -35,6 +38,7 @@ describe('search-web handler', () => {
   const fetchMock = vi.fn();
 
   beforeEach(() => {
+    dynamodbSend.mockReset().mockResolvedValue({});
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -81,6 +85,18 @@ describe('search-web handler', () => {
     expect(out.results).toHaveLength(2);
   });
 
+  it('rejects Tavily calls when the daily AI limit has been reached', async () => {
+    dynamodbSend.mockResolvedValueOnce({ Item: { credits: { N: '10' } } });
+
+    const details = await failure(handler({
+      arguments: { query: 'q' },
+      identity
+    }, context));
+
+    expect(details.code).toBe('DAILY_AI_LIMIT_REACHED');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it.each(['', '   ', 'x'.repeat(1001)])('rejects invalid query %#', async (query) => {
     const details = await failure(handler({ arguments: { query } }, context));
 
@@ -112,7 +128,7 @@ describe('search-web handler', () => {
     timeout.name = 'TimeoutError';
     fetchMock.mockRejectedValue(timeout);
 
-    const details = await failure(handler({ arguments: { query: 'q' } }, context));
+    const details = await failure(handler({ arguments: { query: 'q' }, identity }, context));
 
     expect(details.code).toBe('TAVILY_TIMEOUT');
   });
@@ -120,7 +136,7 @@ describe('search-web handler', () => {
   it('maps network errors', async () => {
     fetchMock.mockRejectedValue(new TypeError('fetch failed'));
 
-    const details = await failure(handler({ arguments: { query: 'q' } }, context));
+    const details = await failure(handler({ arguments: { query: 'q' }, identity }, context));
 
     expect(details.code).toBe('TAVILY_NETWORK_ERROR');
     expect(details.retryable).toBe(true);
@@ -129,7 +145,7 @@ describe('search-web handler', () => {
   it('rejects unparsable responses', async () => {
     fetchMock.mockResolvedValue(new Response('not json', { status: 200 }));
 
-    const details = await failure(handler({ arguments: { query: 'q' } }, context));
+    const details = await failure(handler({ arguments: { query: 'q' }, identity }, context));
 
     expect(details.code).toBe('TAVILY_INVALID_RESPONSE');
   });

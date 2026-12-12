@@ -10,6 +10,9 @@ vi.mock('@aws-sdk/client-dynamodb', () => ({
   DynamoDBClient: class {
     send = dynamodbSend;
   },
+  GetItemCommand: class {
+    constructor(public input: unknown) {}
+  },
   UpdateItemCommand: class {
     constructor(public input: unknown) {}
   }
