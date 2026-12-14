@@ -12,17 +12,19 @@
     </fieldset>
 
     @if (item.sources?.length) {
-      <fieldset class="details">
+      <fieldset class="sources">
         <legend>Fonti</legend>
+        <ul>
           @for (source of item.sources; track $index) {
-            <dd>
+            <li>
             @if (utils.isUrl(source)) {
                 <a [href]="source" target="_blank">{{ source }} ↗</a>
             } @else {
               {{ source }}
             }
-            </dd>
+            </li>
           }
+        </ul>
       </fieldset>
     }
 

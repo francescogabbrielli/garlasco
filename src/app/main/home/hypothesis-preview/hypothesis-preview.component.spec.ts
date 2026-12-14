@@ -6,7 +6,7 @@ import { DataService } from '../../../data.service';
 import { HypothesisPreviewComponent } from './hypothesis-preview.component';
 
 type PublishedHypothesis = Schema['HypothesisPublished']['type'];
-type Person = Schema['Person']['type'];
+type PublishedHypothesisPerson = Schema['HypothesisPublishedPerson']['type'];
 
 describe('HypothesisPreviewComponent', () => {
   let fixture: ComponentFixture<HypothesisPreviewComponent>;
@@ -36,20 +36,11 @@ describe('HypothesisPreviewComponent', () => {
   });
 
   it('loads and renders the people associated with a published hypothesis', async () => {
-    const mario = {
-      id: 'person-1',
-      name: 'Mario',
-      surname: 'Rossi',
-    } as Person;
-    const luigi = {
-      id: 'person-2',
-      name: 'Luigi',
-      surname: 'Bianchi',
-    } as Person;
-    loadHypothesisActors.mockResolvedValue([
-      { person: vi.fn().mockResolvedValue({ data: mario }) },
-      { person: vi.fn().mockResolvedValue({ data: luigi }) },
-    ]);
+    const actors = [
+      { id: 'actor-1', role: 'testimone', personName: 'Mario Rossi' },
+      { id: 'actor-2', role: 'indagato', personName: 'Luigi Bianchi' },
+    ] as PublishedHypothesisPerson[];
+    loadHypothesisActors.mockResolvedValue(actors);
 
     const hypothesis = {
       id: 'hypothesis-1',
@@ -58,10 +49,7 @@ describe('HypothesisPreviewComponent', () => {
     } as PublishedHypothesis;
     fixture.componentRef.setInput('hypothesis', hypothesis);
     fixture.detectChanges();
-    await vi.waitFor(() => expect(fixture.componentInstance.people()).toEqual([
-      mario,
-      luigi,
-    ]));
+    await vi.waitFor(() => expect(fixture.componentInstance.people()).toEqual(actors));
     fixture.detectChanges();
 
     expect(loadHypothesisActors).toHaveBeenCalledWith(hypothesis);
@@ -70,15 +58,13 @@ describe('HypothesisPreviewComponent', () => {
   });
 
   it('clears people before loading another hypothesis', async () => {
-    const mario = {
-      id: 'person-1',
-      name: 'Mario',
-      surname: 'Rossi',
-    } as Person;
+    const actor = {
+      id: 'actor-1',
+      role: 'testimone',
+      personName: 'Mario Rossi',
+    } as PublishedHypothesisPerson;
     loadHypothesisActors
-      .mockResolvedValueOnce([
-        { person: vi.fn().mockResolvedValue({ data: mario }) },
-      ])
+      .mockResolvedValueOnce([actor])
       .mockResolvedValueOnce([]);
 
     fixture.componentRef.setInput('hypothesis', {
@@ -87,7 +73,7 @@ describe('HypothesisPreviewComponent', () => {
       description: '',
     } as PublishedHypothesis);
     fixture.detectChanges();
-    await vi.waitFor(() => expect(fixture.componentInstance.people()).toEqual([mario]));
+    await vi.waitFor(() => expect(fixture.componentInstance.people()).toEqual([actor]));
 
     const secondHypothesis = {
       id: 'hypothesis-2',

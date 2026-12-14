@@ -124,7 +124,7 @@ describe('HomeComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Ipotesi B');
   });
 
-  it('shows the selected hypothesis in the preview and updates the route', () => {
+  it('shows the selected hypothesis in the preview', () => {
     const card: HTMLElement = fixture.nativeElement.querySelector(
       '[data-hypothesis-id="hypothesis-1"] article',
     );
@@ -135,14 +135,12 @@ describe('HomeComponent', () => {
     expect(component.popupStatus()).toBe(false);
     expect(fixture.nativeElement.querySelector('app-hypothesis-preview').textContent)
       .toContain('Descrizione A');
-    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith([
-      '/published',
-      'hypothesis-1',
-    ]);
+    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
   });
 
   it('does not reload the selected hypothesis when its route param updates', async () => {
     component.selectHypothesis(component.hypotheses()[0]);
+    fixture.detectChanges();
     await vi.waitFor(() => expect(loadHypothesisActors).toHaveBeenCalledTimes(1));
 
     routeParams.next(convertToParamMap({ hypothesis: 'hypothesis-1' }));

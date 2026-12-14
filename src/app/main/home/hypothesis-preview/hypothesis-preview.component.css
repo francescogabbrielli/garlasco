@@ -10,17 +10,17 @@
   border: 1px solid var(--border);
   border-radius: 5px;
   background: var(--surface);
-}
+  h3 {
+    margin: .25rem 0 .75rem;
+    font: 600 1.25rem/1.3 Georgia, 'Times New Roman', serif;
+    color: var(--text);
+  }
 
-.preview-panel h2 {
-  margin: .25rem 0 .75rem;
-  font: 600 1.25rem/1.3 Georgia, 'Times New Roman', serif;
-  color: var(--text);
-}
 
-.preview-panel h3 {
-  margin: 1rem 0 .5rem;
-  font-size: 1rem;
+  p {
+    text-align: justify;
+    font-size: 0.9rem;
+  }
 }
 
 .description {
@@ -40,25 +40,41 @@
   padding: 0.5rem;
 
   legend {
-    font-style: italic;
     color: var(--text-muted);
     padding: 0.5rem;
   }
-}
 
-.details dt {
-  color: var(--text-muted);
-}
+  dt {
+    text-align: right;
+    font-style: italic;
+    color: var(--text-muted);
+  }
 
-.details dd {
-  margin: 0;
-  overflow-wrap: anywhere;
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
 }
 
 .sources {
-  margin: 0;
-  padding-left: 1.25rem;
-  overflow-wrap: anywhere;
+  margin: 1rem 0;
+  font-size: .85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+
+  legend {
+    color: var(--text-muted);
+    padding: 0.5rem;
+  }
+
+  ul {
+    list-style-type: disc;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding-inline-start: 1.25rem;
+    overflow-wrap: anywhere;
+  }
 }
 
 .empty-state {

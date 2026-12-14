@@ -130,11 +130,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.selectedHypothesis.set(hypothesis)
     this.selectionError.set('')
     this.openMobilePreview()
-    if (this.route.snapshot.paramMap.get('hypothesis') === hypothesis.id) return
-
-    void this.router.navigate(['/published', hypothesis.id]).catch(error => {
-      this.logService.report(error)
-    })
   }
 
   selectEvent(event: globalThis.Event): void {
