@@ -202,11 +202,12 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   }
 
   openPopup(data: FullHypothesis | null = null) {
-    this.selectedHypothesis.set(data)
-    if (!this.popupStatus.open() && this.isEditingEnabled()) {
+    if (data?.clicked && !this.popupStatus.open() && this.isEditingEnabled()) {
+      data.clicked = false
       this.offEscape = this.escapeStack.push(() => this.closePopup())
       this.popupStatus.toggle(true)
     }
+    this.selectedHypothesis.set(data)
   }
 
   closePopup() {

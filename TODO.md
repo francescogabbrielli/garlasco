@@ -10,8 +10,8 @@ TODO: 0.3.2
 - login redirect for already members &check;
 - BUGS:
     - hypothesis mask:
-        - avoid reopening after publication 
-        - close after delete
+        - avoid reopening after publication &check;
+        - close after delete &check;
     - do not go into error after logout
     - preview is loading twice when hypothesis selected &check;
     - chat: "Error: An error occurred converting a analyst conversation: Missing ID" &check;

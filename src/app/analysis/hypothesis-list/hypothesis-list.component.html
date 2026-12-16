@@ -14,7 +14,7 @@
                 [record]="item"
                 [selected]="item.hypothesis.id === selectedItem()?.hypothesis?.id"
                 [people]="people()"
-                (clicked)="onClick(item)"
+                (clicked)="onClick(item.aClickedOne())"
             ></app-hypothesis-card>
         </li>
         }

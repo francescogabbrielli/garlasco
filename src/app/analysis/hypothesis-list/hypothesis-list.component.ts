@@ -85,7 +85,7 @@ export class HypothesisListComponent {
 
   onClick(item: FullHypothesis | null) {
     this.selectedItem.set(item)
-    this.selected.emit(item)
+    this.selected.emit(item || null)
   }
 
   update(hypothesis: Hypothesis | undefined | null, deleted: boolean = false) {
