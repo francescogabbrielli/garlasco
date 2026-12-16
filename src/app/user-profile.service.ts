@@ -76,6 +76,8 @@ export class UserData {
 export class UserProfileService {
 
   user = signal<UserData>(new UserData({}, [], this.getPreference(PREFERENCE_KEY_EDIT_ENABLED, false)))
+  private authRequestGeneration = 0
+  private sessionRestoreEnabled = true
 
   constructor() {
     effect(() => {
@@ -160,31 +162,54 @@ export class UserProfileService {
    */
   async logIn(): Promise<UserData> {
 
-    if (this.user().getId())
+    if (!this.sessionRestoreEnabled || this.user().getId())
       return this.user()
+
+    const requestGeneration = this.authRequestGeneration
 
     //console.log('Fetching user attributes and auth session...')
 
-    const authSession = await fetchAuthSession()
-    if (!authSession.tokens?.idToken) {
+    try {
+      const authSession = await fetchAuthSession()
+      if (requestGeneration !== this.authRequestGeneration || !this.sessionRestoreEnabled) {
+        return this.user()
+      }
+      if (!authSession.tokens?.idToken) {
+        return this.user()
+      }
+
+      const attributes = await fetchUserAttributes()
+      if (requestGeneration !== this.authRequestGeneration || !this.sessionRestoreEnabled) {
+        return this.user()
+      }
+
+      const groups = authSession.tokens.idToken.payload['cognito:groups']
+
+      this.user.set(new UserData(
+        attributes,
+        Array.isArray(groups) ? groups.map(obj => obj?.toString() || "?") : [],
+        this.getPreference(PREFERENCE_KEY_EDIT_ENABLED, false)
+      ))
       return this.user()
+    } catch (error) {
+      if (requestGeneration !== this.authRequestGeneration || !this.sessionRestoreEnabled) {
+        return this.user()
+      }
+      throw error
     }
 
-    const attributes = await fetchUserAttributes()
-
-    const groups = authSession.tokens.idToken.payload['cognito:groups']
-
-    this.user.set(new UserData(
-      attributes,
-      Array.isArray(groups) ? groups.map(obj => obj?.toString() || "?") : [],
-      this.getPreference(PREFERENCE_KEY_EDIT_ENABLED, false)
-    ))
-    return this.user()
   }
 
-  logOut(): void {
+  enableSessionRestore(): void {
+    this.authRequestGeneration++
+    this.sessionRestoreEnabled = true
+  }
+
+  logOut(preservePreferences: readonly string[] = []): void {
+    this.sessionRestoreEnabled = false
+    this.authRequestGeneration++
     this.user.set(new UserData())
-    this.clearPreferences()
+    this.clearPreferences(preservePreferences)
   }
 
   async sendMeEmail(subject: string, message:string, operation: string | undefined = undefined): Promise<{ data: any, errors?: GraphQLFormattedError[] }> {

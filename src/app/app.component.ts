@@ -93,15 +93,17 @@ export class AppComponent  implements OnInit, OnDestroy {
     this.authSubscription = this.authenticatorService.subscribe(context => {
       if (context.error && !context.error.toLowerCase().includes('password') && !context.error.toLocaleLowerCase().includes('utente')) {
         this.authError = context.error
-        this.userService.clearPreferences([PREFERENCE_KEY_THEME])
-        setTimeout(() => window.location.reload(), 1000)
+        this.userService.logOut([PREFERENCE_KEY_THEME])
       }
     })
 
     const cancelHub = Hub.listen('auth', ({ payload }) => {
       // Keep the requested private URL after sign-in; the authenticated outlet activates it.
-      if (payload.event === 'signedOut') {
+      if (payload.event === 'signedIn') {
+        this.ngZone.run(() => this.userService.enableSessionRestore())
+      } else if (payload.event === 'signedOut') {
         this.ngZone.run(() => {
+          this.userService.logOut()
           this.router.navigateByUrl('/', { replaceUrl: true });
         });
       }

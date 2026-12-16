@@ -105,7 +105,7 @@ export class MainComponent implements OnDestroy {
       .catch((error) => {
         this.splash.show()
         console.error("Errore durante il login automatico", error)
-        this.logout(true)
+        this.userProfile.logOut()
       })
       .finally(() => this.isLoading.set(false))
   }  
@@ -146,9 +146,9 @@ export class MainComponent implements OnDestroy {
   logout(force = false): void {
     this.closeOverlays()
     if (force || confirm('Sei sicuro di voler uscire? Tutte le operazioni non salvate andranno perse.')) {
-      this.userProfile.logOut()
       this.authenticator.signOut()
-      this.router.navigate(['/'])
+      this.userProfile.logOut()
+      //setTimeout(() => this.router.navigate(['/']), 1000)
     }
   }
 

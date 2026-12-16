@@ -12,7 +12,7 @@ TODO: 0.3.2
     - hypothesis mask:
         - avoid reopening after publication &check;
         - close after delete &check;
-    - do not go into error after logout
+    - do not go into error after logout &check;
     - preview is loading twice when hypothesis selected &check;
     - chat: "Error: An error occurred converting a analyst conversation: Missing ID" &check;
 

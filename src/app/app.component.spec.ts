@@ -19,6 +19,7 @@ describe('AppComponent', () => {
     userService = {
       logIn: vi.fn(),
       logOut: vi.fn(),
+      enableSessionRestore: vi.fn(),
       clearPreferences: vi.fn(),
       user: () => new UserData()
     } as unknown as Mocked<UserProfileService>
@@ -89,6 +90,19 @@ describe('AppComponent', () => {
     await emitAuthEvent('signedIn');
 
     expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('clears the cached profile after sign-out', async () => {
+    await emitAuthEvent('signedOut');
+
+    expect(userService.logOut).toHaveBeenCalledOnce();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/', { replaceUrl: true });
+  });
+
+  it('allows profile restoration after a fresh sign-in', async () => {
+    await emitAuthEvent('signedIn');
+
+    expect(userService.enableSessionRestore).toHaveBeenCalledOnce();
   });
 
   // TODO: Move the following tests to proper files where user is loaded and admin access control and sign-out behavior are checked

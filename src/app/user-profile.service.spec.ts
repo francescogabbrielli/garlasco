@@ -1,10 +1,18 @@
 import { TestBed } from '@angular/core/testing';
+import { fetchAuthSession, fetchUserAttributes } from 'aws-amplify/auth';
+import { vi } from 'vitest';
 import { UserData, UserProfileService } from './user-profile.service';
+
+vi.mock('aws-amplify/auth', () => ({
+  fetchAuthSession: vi.fn(),
+  fetchUserAttributes: vi.fn()
+}))
 
 describe('UserProfileService', () => {
   let service: UserProfileService;
 
   beforeEach(() => {
+    vi.clearAllMocks()
     TestBed.configureTestingModule({});
     service = TestBed.inject(UserProfileService);
     service.clearPreferences();
@@ -53,6 +61,47 @@ describe('UserProfileService', () => {
     expect(service.getPreference('dashboardFilter', null)).toBeNull();
     expect(service.getPreference('editEnabled', null)).toBeNull();
   });
+
+  it('does not restore the profile when a pending login completes after logout', async () => {
+    let resolveSession!: (session: Awaited<ReturnType<typeof fetchAuthSession>>) => void
+    const pendingSession = new Promise<Awaited<ReturnType<typeof fetchAuthSession>>>(resolve => {
+      resolveSession = resolve
+    })
+    vi.mocked(fetchAuthSession).mockReturnValueOnce(pendingSession)
+
+    const login = service.logIn()
+    service.logOut()
+    resolveSession({
+      tokens: { idToken: {} }
+    } as Awaited<ReturnType<typeof fetchAuthSession>>)
+
+    await expect(login).resolves.toBe(service.user())
+    expect(fetchUserAttributes).not.toHaveBeenCalled()
+    expect(service.user().getId()).toBe('')
+  })
+
+  it('does not request a session after logout', async () => {
+    service.logOut()
+
+    await expect(service.logIn()).resolves.toBe(service.user())
+
+    expect(fetchAuthSession).not.toHaveBeenCalled()
+  })
+
+  it('ignores an auth-session error if logout happens while restoring', async () => {
+    let rejectSession!: (error: Error) => void
+    const pendingSession = new Promise<Awaited<ReturnType<typeof fetchAuthSession>>>((_resolve, reject) => {
+      rejectSession = reject
+    })
+    vi.mocked(fetchAuthSession).mockReturnValueOnce(pendingSession)
+
+    const login = service.logIn()
+    service.logOut()
+    rejectSession(new Error('Refresh Token has been revoked'))
+
+    await expect(login).resolves.toBe(service.user())
+    expect(fetchUserAttributes).not.toHaveBeenCalled()
+  })
 
   it('should default editEnabled to false', () => {
     expect(new UserData().editEnabled()).toBe(false);
