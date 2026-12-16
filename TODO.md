@@ -4,23 +4,17 @@ TODO: 0.3.2
     - hypothesis generation (similar to event) &check;
     - add generations to credit consumers &check;
     - make AI credit limit binding &check;
-- user settings:
-    - load/save automatically from DB
-    - theme selection
-    - nickname
 - hypothesis preview:
     - show persons with role in hypothesis preview &check;
     - improve layout and loading &check;
-- improve timeline slider usability
-- move publication approval in a popup with editing capabilities
-- login redirect for already members &hellip;
+- login redirect for already members &check;
 - BUGS:
     - hypothesis mask:
         - avoid reopening after publication 
         - close after delete
     - do not go into error after logout
     - preview is loading twice when hypothesis selected &check;
-    - chat: "Error: An error occurred converting a analyst conversation: Missing ID"
+    - chat: "Error: An error occurred converting a analyst conversation: Missing ID" &check;
 
 TODO: 0.3.1
 -----------

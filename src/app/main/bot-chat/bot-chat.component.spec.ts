@@ -593,6 +593,24 @@ describe('BotChatComponent', () => {
     ])
   })
 
+  it('starts a new conversation when a persisted conversation has no ID', async () => {
+    routes.analyst.list.mockRejectedValueOnce(
+      new Error('An error occurred converting a analyst conversation: Missing ID')
+    )
+
+    await component.selectBot('analyst')
+    await finishIntroduction('analyst')
+
+    expect(routes.analyst.create).toHaveBeenCalledTimes(1)
+    expect(routes.analyst.sendMessage).toHaveBeenCalledTimes(1)
+    expect(component.session().notice)
+      .toBe('La conversazione precedente non è disponibile. Ne inizieremo una nuova.')
+
+    await send('Nuova domanda')
+
+    expect(routes.analyst.sendMessage).toHaveBeenCalledTimes(2)
+  })
+
   it('does not send another introduction when one is already in conversation history', async () => {
     routes.analyst.list.mockResolvedValueOnce({
       data: [{ id: 'conversation-id' }],
