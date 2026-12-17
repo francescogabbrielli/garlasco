@@ -1,12 +1,7 @@
-import { env } from 'process';
-import { Amplify } from 'aws-amplify';
-import { generateClient, type Client } from 'aws-amplify/data';
-import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime';
-
 import { EVENT_TYPES } from '../../data/enums';
 import type { Schema } from '../../data/resource';
+import { DataClient, getDataClient } from '../../utils/data-client';
 
-type DataClient = Client<Schema>
 type EventType = typeof EVENT_TYPES[number]
 type Coordinates = Schema['Coordinates']['type']
 
@@ -106,34 +101,6 @@ const SELECTION_SET = [
   'event.endPosition.*',
   'event.sources'
 ] as const
-
-let dataClientPromise: Promise<DataClient> | undefined
-
-function getDataClientEnvironment(): DataClientEnv {
-  const required = (key: string): string => {
-    const value = env[key]
-    if (!value) throw new Error(`Missing Lambda environment variable: ${key}`)
-    return value;
-  }
-  return {
-    AWS_ACCESS_KEY_ID: required('AWS_ACCESS_KEY_ID'),
-    AWS_SECRET_ACCESS_KEY: required('AWS_SECRET_ACCESS_KEY'),
-    AWS_SESSION_TOKEN: required('AWS_SESSION_TOKEN'),
-    AWS_REGION: required('AWS_REGION'),
-    AMPLIFY_DATA_DEFAULT_NAME: required('AMPLIFY_DATA_DEFAULT_NAME'),
-    AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_BUCKET_NAME: required('AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_BUCKET_NAME'),
-    AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_KEY: required('AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_KEY'),
-    AMPLIFY_DATA_GRAPHQL_ENDPOINT: required('AMPLIFY_DATA_GRAPHQL_ENDPOINT')
-  }
-}
-
-function getDataClient(): Promise<DataClient> {
-  dataClientPromise ??= getAmplifyDataClientConfig(getDataClientEnvironment()).then(({ resourceConfig, libraryOptions }) => {
-    Amplify.configure(resourceConfig, libraryOptions)
-    return generateClient<Schema>()
-  });
-  return dataClientPromise
-}
 
 function normalizeDate(value: unknown, field: string): string | undefined {
   if (value == null) return undefined
@@ -237,7 +204,4 @@ export async function searchEventsByPerson(
   }
 }
 
-export const handler = async (event: SearchEventsByPersonEvent) => {
-  const client = await getDataClient()
-  return searchEventsByPerson(event, client)
-}
+export const handler = async (event: SearchEventsByPersonEvent) => searchEventsByPerson(event, await getDataClient())

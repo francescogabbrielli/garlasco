@@ -18,6 +18,7 @@ import { reportClientErrorFn } from '../functions/report-client-error/resource';
 import { createBotEventFn } from '../functions/create-bot-event/resource';
 import { searchEventsByPersonFn } from '../functions/search-events-by-person/resource';
 import { sendNotificationFn } from '../functions/send-notification/resource';
+import { postConfirmationNotificationFn } from '../functions/post-confirmation-notification/resource';
 import { publicationRequestNotificationFn } from '../functions/publication-request-notification/resource';
 import { recordBedrockUsageFn } from '../functions/record-bedrock-usage/resource';
 import { AppNotification } from './models';
@@ -251,6 +252,7 @@ const schema = a.schema({
   allow.resource(createBotEventFn).to(['query', 'mutate']),
   allow.resource(searchEventsByPersonFn).to(['query']),
   allow.resource(sendNotificationFn).to(['mutate']),
+  allow.resource(postConfirmationNotificationFn).to(['mutate']),
   allow.resource(publicationRequestNotificationFn).to(['query', 'mutate'])
 ]);
 

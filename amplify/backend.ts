@@ -3,6 +3,8 @@ import { CfnResource, Duration, Stack } from 'aws-cdk-lib';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { CfnEventSourceMapping, Function as LambdaFunction, StartingPosition } from 'aws-cdk-lib/aws-lambda';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
+import { Rule as EventRule } from 'aws-cdk-lib/aws-events';
+import { LambdaFunction as LambdaTarget } from 'aws-cdk-lib/aws-events-targets';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { inferenceModelId } from './data/bots-defs';
@@ -18,6 +20,7 @@ import { reportClientErrorFn } from './functions/report-client-error/resource';
 import { createBotEventFn } from './functions/create-bot-event/resource';
 import { searchEventsByPersonFn } from './functions/search-events-by-person/resource';
 import { sendNotificationFn } from './functions/send-notification/resource';
+import { postConfirmationNotificationFn } from './functions/post-confirmation-notification/resource';
 import { publicationRequestNotificationFn } from './functions/publication-request-notification/resource';
 import { searchWebFn } from './functions/tavily/search-web/resource';
 import { mapWebsiteFn } from './functions/tavily/map-website/resource';
@@ -43,13 +46,27 @@ const backend = defineBackend({
   createBotEventFn,
   searchEventsByPersonFn,
   sendNotificationFn,
+  postConfirmationNotificationFn,
   publicationRequestNotificationFn,
   searchWebFn,
   mapWebsiteFn,
   extractWebContentFn,
   recordBedrockUsageFn,
-  
 })
+
+const postConfirmationNotificationRule = new EventRule(
+  Stack.of(backend.postConfirmationNotificationFn.resources.lambda),
+  'PostConfirmationNotificationRule',
+  {
+    eventPattern: {
+      source: ['garlasco.auth'],
+      detailType: ['post-confirmation.notification'],
+    },
+  }
+);
+postConfirmationNotificationRule.addTarget(
+  new LambdaTarget(backend.postConfirmationNotificationFn.resources.lambda)
+);
 
 configureConversationRetention(backend.data);
 
@@ -219,6 +236,15 @@ backend.authPostConfirmationFn.resources.lambda.addToRolePolicy(
     resources: ['*'], // È consigliabile limitare la risorsa all'ARN SES in produzione
   })
 )
+const authPostConfirmationStack = Stack.of(backend.authPostConfirmationFn.resources.lambda);
+backend.authPostConfirmationFn.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['events:PutEvents'],
+    resources: [
+      `arn:${authPostConfirmationStack.partition}:events:${authPostConfirmationStack.region}:${authPostConfirmationStack.account}:event-bus/default`,
+    ],
+  })
+)
 
 
 // 1. Recupera il riferimento alla tabella DynamoDB generata dal modello 'Event'
@@ -260,6 +286,12 @@ backend.sendNotificationFn.resources.lambda.addToRolePolicy(
     resources: [userPoolArn],
   })
 )
+backend.postConfirmationNotificationFn.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['cognito-idp:ListUsersInGroup'],
+    resources: [userPoolArn],
+  })
+)
 backend.publicationRequestNotificationFn.resources.lambda.addToRolePolicy(
   new PolicyStatement({
     actions: ['cognito-idp:ListUsers'],
@@ -267,7 +299,7 @@ backend.publicationRequestNotificationFn.resources.lambda.addToRolePolicy(
   })
 )
 
-// 5. Inject the User Pool ID into both Lambdas
+// 5. Inject the User Pool ID into Lambdas
 const userPoolId = backend.auth.resources.userPool.userPoolId;
 backend.listUsersFn.resources.cfnResources.cfnFunction.addPropertyOverride(
   'Environment.Variables.AUTH_USERPOOL_ID',
@@ -285,7 +317,10 @@ backend.publicationRequestNotificationFn.resources.cfnResources.cfnFunction.addP
   'Environment.Variables.AUTH_USERPOOL_ID',
   userPoolId
 )
-
+backend.postConfirmationNotificationFn.resources.cfnResources.cfnFunction.addPropertyOverride(
+  'Environment.Variables.AUTH_USERPOOL_ID',
+  userPoolId
+)
 // Permetti alla Lambda di invocare l'API GraphQL
 backend.data.resources.graphqlApi.grantQuery(backend.searchEventsByPersonFn.resources.lambda)
 backend.data.resources.graphqlApi.grantQuery(backend.createBotEventFn.resources.lambda)

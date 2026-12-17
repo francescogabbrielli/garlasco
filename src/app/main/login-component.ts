@@ -14,7 +14,7 @@ export class LoginComponent implements OnInit {
 
   async ngOnInit() {
     const user = await this.userService.logIn()
-    this.router.navigate([user.getId() ? '/' : "/welcome"])
+    this.router.navigate([user.isMember() ? '/' : "/welcome"])
   }
 
 }

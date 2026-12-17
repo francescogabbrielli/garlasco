@@ -1,27 +1,12 @@
 import { env } from 'process';
-import { Amplify } from 'aws-amplify';
-import { generateClient, type Client } from 'aws-amplify/data';
-import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime';
 
 import { EVENT_TYPES } from '../../data/enums';
 import type { Schema } from '../../data/resource';
 import { computeCenterPosition, computeGeoHash } from '../../utils/geo';
+import { DataClient, getDataClient } from '../../utils/data-client';
 
-type DataClient = Client<Schema>
 type Coordinates = Schema['Coordinates']['type']
 type EventType = Schema['Event']['type']['type']
-
-interface DataClientEnv {
-  [key: string]: unknown
-  AWS_ACCESS_KEY_ID: string
-  AWS_SECRET_ACCESS_KEY: string
-  AWS_SESSION_TOKEN: string
-  AWS_REGION: string
-  AMPLIFY_DATA_DEFAULT_NAME: string
-  AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_BUCKET_NAME: string
-  AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_KEY: string
-  AMPLIFY_DATA_GRAPHQL_ENDPOINT: string
-}
 
 interface BotEventActor {
   personId?: string
@@ -35,34 +20,6 @@ interface ResolvedBotEventActor {
 
 const MAX_ACTORS = 5
 const MAX_SOURCES = 5
-
-let dataClientPromise: Promise<DataClient> | undefined
-
-function getDataClientEnvironment(): DataClientEnv {
-  const required = (key: string): string => {
-    const value = env[key]
-    if (!value) throw new Error(`Manca la viariabile di ambiente: ${key}`)
-    return value
-  }
-  return {
-    AWS_ACCESS_KEY_ID: required('AWS_ACCESS_KEY_ID'),
-    AWS_SECRET_ACCESS_KEY: required('AWS_SECRET_ACCESS_KEY'),
-    AWS_SESSION_TOKEN: required('AWS_SESSION_TOKEN'),
-    AWS_REGION: required('AWS_REGION'),
-    AMPLIFY_DATA_DEFAULT_NAME: required('AMPLIFY_DATA_DEFAULT_NAME'),
-    AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_BUCKET_NAME: required('AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_BUCKET_NAME'),
-    AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_KEY: required('AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_KEY'),
-    AMPLIFY_DATA_GRAPHQL_ENDPOINT: required('AMPLIFY_DATA_GRAPHQL_ENDPOINT')
-  }
-}
-
-function getDataClient(): Promise<DataClient> {
-  dataClientPromise ??= getAmplifyDataClientConfig(getDataClientEnvironment()).then(({ resourceConfig, libraryOptions }) => {
-    Amplify.configure(resourceConfig, libraryOptions)
-    return generateClient<Schema>()
-  });
-  return dataClientPromise
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)

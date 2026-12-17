@@ -96,7 +96,7 @@ async function sendEmailInternal(to: string, replyTo: string | undefined, subjec
 
     const pkg = await import("../package.json")
     const email = `${pkg.displayName} <${pkg.author.email}>`
-    const isHTML = body.startsWith('<')
+    const isHTML = body.trim().startsWith('<')
     const command = new SendEmailCommand({
         Source: email.replace('@', '@mail.'),
         Destination: {

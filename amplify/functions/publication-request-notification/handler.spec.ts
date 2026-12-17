@@ -95,6 +95,7 @@ describe('publication-request-notification handler', () => {
             OldImage: { status: { S: 'pending' } },
             NewImage: {
               id: { S: 'request-2' },
+              hypothesisId: { S: 'hypo-2'},
               owner: { S: 'requester-1::requester-1' },
               status: { S: 'approved' }
             }
@@ -107,6 +108,7 @@ describe('publication-request-notification handler', () => {
             OldImage: { status: { S: 'approved' } },
             NewImage: {
               id: { S: 'request-2' },
+              hypothesisId: { S: 'hypo-2'},
               owner: { S: 'requester-1::requester-1' },
               status: { S: 'approved' }
             }
@@ -126,6 +128,7 @@ describe('publication-request-notification handler', () => {
             OldImage: { status: { S: 'pending' } },
             NewImage: {
               id: { S: 'request-4' },
+              hypothesisId: { S: 'hypo-4'},
               owner: { S: 'requester-1::requester-1' },
               status: { S: 'rejected' }
             }
@@ -140,7 +143,7 @@ describe('publication-request-notification handler', () => {
       sendToAdmins: true,
       idempotencyKey: 'publication-request:request-1',
       message: expect.stringContaining('Mario Rossi <mario@example.com>'),
-      link: '/admin/publication-requests'
+      link: '/admin/publication-requests/request-1'
     }));
     expect(sendAppNotification).toHaveBeenNthCalledWith(2, expect.objectContaining({
       recipientId: 'requester-1',
@@ -148,7 +151,7 @@ describe('publication-request-notification handler', () => {
       idempotencyKey: 'publication-request:request-2:approved',
       title: 'Richiesta di pubblicazione',
       message: 'La tua richiesta di pubblicazione è stata approvata.',
-      link: '/analysis/request-2'
+      link: '/analysis/hypo-2'
     }));
     expect(sendAppNotification).toHaveBeenNthCalledWith(4, expect.objectContaining({
       recipientId: 'requester-1',
@@ -156,7 +159,7 @@ describe('publication-request-notification handler', () => {
       idempotencyKey: 'publication-request:request-4:rejected',
       title: 'Richiesta di pubblicazione',
       message: 'La tua richiesta di pubblicazione è stata rifiutata. Contattare gli amministratori',
-      link: '/analysis/request-4'
+      link: '/analysis/hypo-4'
     }));
     expect(cognitoSend).toHaveBeenCalledWith(
       expect.objectContaining({ input: expect.objectContaining({ Filter: 'sub = "requester-1"' }) })

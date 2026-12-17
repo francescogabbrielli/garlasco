@@ -6,63 +6,15 @@ import {
   ListUsersInGroupCommand,
   type UserType
 } from '@aws-sdk/client-cognito-identity-provider';
-import { Amplify } from 'aws-amplify';
-import { generateClient, type Client } from 'aws-amplify/data';
-import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime';
 
 import type { Schema } from '../../data/resource';
+import { DataClient, getDataClient } from '../../utils/data-client';
 
 type Args = Schema['sendAppNotification']['args'];
-type DataClient = Client<Schema>;
 type DispatchResult = { sent: number };
 
 const groups = ['Member', 'Editor', 'Admin'] as const;
 const cognito = new CognitoIdentityProviderClient({});
-
-interface DataClientEnv {
-  [key: string]: unknown;
-  AWS_ACCESS_KEY_ID: string;
-  AWS_SECRET_ACCESS_KEY: string;
-  AWS_SESSION_TOKEN: string;
-  AWS_REGION: string;
-  AMPLIFY_DATA_DEFAULT_NAME: string;
-  AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_BUCKET_NAME: string;
-  AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_KEY: string;
-  AMPLIFY_DATA_GRAPHQL_ENDPOINT: string;
-}
-
-let dataClientPromise: Promise<DataClient> | undefined;
-
-function getDataClientEnvironment(): DataClientEnv {
-  const required = (key: string): string => {
-    const value = env[key];
-    if (!value) throw new Error(`Missing required environment variable: ${key}`);
-    return value;
-  };
-
-  return {
-    AWS_ACCESS_KEY_ID: required('AWS_ACCESS_KEY_ID'),
-    AWS_SECRET_ACCESS_KEY: required('AWS_SECRET_ACCESS_KEY'),
-    AWS_SESSION_TOKEN: required('AWS_SESSION_TOKEN'),
-    AWS_REGION: required('AWS_REGION'),
-    AMPLIFY_DATA_DEFAULT_NAME: required('AMPLIFY_DATA_DEFAULT_NAME'),
-    AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_BUCKET_NAME:
-      required('AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_BUCKET_NAME'),
-    AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_KEY:
-      required('AMPLIFY_DATA_MODEL_INTROSPECTION_SCHEMA_KEY'),
-    AMPLIFY_DATA_GRAPHQL_ENDPOINT: required('AMPLIFY_DATA_GRAPHQL_ENDPOINT')
-  };
-}
-
-function getDataClient(): Promise<DataClient> {
-  dataClientPromise ??= getAmplifyDataClientConfig(getDataClientEnvironment()).then(
-    ({ resourceConfig, libraryOptions }) => {
-      Amplify.configure(resourceConfig, libraryOptions);
-      return generateClient<Schema>();
-    }
-  );
-  return dataClientPromise;
-}
 
 function getUserSub(user: UserType): string | undefined {
   return user.Attributes?.find(attribute => attribute.Name === 'sub')?.Value;
@@ -72,7 +24,14 @@ function isActiveAppUser(user: UserType): boolean {
   return user.Enabled === true && user.UserStatus === 'CONFIRMED' && Boolean(getUserSub(user));
 }
 
-async function findRecipients(
+/**
+ * ATTENTION! AUTH_USERPOOL_ID should be injected in the Lambda before calling this! (TODO: create a new helper function instead of this)
+ * 
+ * @param targetUserId the user to be notified, or undefined if groups are specified
+ * @param targetGroups the groups to be notified
+ * @returns the full list of recipients ids
+ */
+export async function findRecipients(
   targetUserId?: string,
   targetGroups: readonly string[] = groups
 ): Promise<string[]> {
@@ -144,7 +103,7 @@ function getNotificationId(idempotencyKey: string, recipientId: string): string 
   return `notification-${hash}`;
 }
 
-async function createNotification(
+export async function createNotification(
   client: DataClient,
   recipientId: string,
   title: string,

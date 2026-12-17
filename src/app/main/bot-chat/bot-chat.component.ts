@@ -257,10 +257,9 @@ export class BotChatComponent implements OnDestroy {
           error: '',
           notice: undefined,
           activeRequestId: crypto.randomUUID(),
-          activeAssistantId: undefined
+          activeAssistantId: undefined,
+          conversation: await this.restoreLatestConversation(id)
         })
-        const conversation = await this.restoreLatestConversation(id)
-        this.updateSession(id, { conversation })
       }
     } finally {
       if (!this.session().introductionSent)
@@ -332,7 +331,7 @@ export class BotChatComponent implements OnDestroy {
     this.updateSession(id, {
       busy: true,
       error: '',
-      notice: hidden ? session.notice : undefined,
+      notice: undefined,
       activeRequestId: localId,
       activeAssistantId: undefined,
       messages: [
@@ -456,31 +455,11 @@ export class BotChatComponent implements OnDestroy {
   
     // console.log("RESTORE CHAT", id)
 
-    let conversations: Conversation[] | null | undefined
-    try {
-      const result = await this.client.conversations[id].list({ limit: 1 })
-      conversations = result.data
-      if (result.errors?.length) {
-        throw new Error(result.errors.map(error => error.message).join('\n'))
-      }
-    } catch (error) {
-      if (
-        !(error instanceof Error) ||
-        !error.message.startsWith('An error occurred converting a ') ||
-        !error.message.endsWith(' conversation: Missing ID')
-      ) {
-        throw error
-      }
+    const { data: conversations, errors: listErrors } =
+      await this.client.conversations[id].list({ limit: 1 })
 
-      this.logService.report(error)
-      this.updateSession(id, {
-        busy: false,
-        restored: true,
-        messages: [],
-        conversation: undefined,
-        notice: 'La conversazione precedente non è disponibile. Ne inizieremo una nuova.'
-      })
-      return
+    if (listErrors?.length) {
+      throw new Error(listErrors.map(error => error.message).join('\n'))
     }
 
     if (this.destroyed) return
