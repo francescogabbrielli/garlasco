@@ -90,7 +90,7 @@ export class BotChatComponent implements OnDestroy {
       } else if (!this.offEscape) {
         this.offEscape = this.escapeStack.push(() => this.opened.set(false))
         this.selectBot(id)
-        void this.loadDailyAiUsage()
+        this.loadDailyAiUsage()
       }
       // if (!this.opened()) return
       // const unregister = this.escapeStack.push(() => this.opened.set(false))

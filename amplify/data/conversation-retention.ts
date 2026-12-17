@@ -6,7 +6,8 @@ const conversationCreateRequestTemplate = (modelName: string) => `## [Start] Cre
 #set( $mergedValues = $util.defaultIfNull($ctx.stash.defaultValues, {}) )
 $util.qr($mergedValues.putAll($util.defaultIfNull($args.input, {})))
 $util.qr($mergedValues.put("__typename", "${modelName}"))
-$util.qr($mergedValues.put("ttl", $util.time.nowEpochSeconds() + 2592000))
+#set( $ttl = $util.time.nowEpochSeconds() + 2592000 )
+$util.qr($mergedValues.put("ttl", $ttl))
 #set( $PutObject = {
   "version": "2018-05-29",
   "operation": "PutItem",
@@ -27,6 +28,7 @@ $util.qr($mergedValues.put("ttl", $util.time.nowEpochSeconds() + 2592000))
 #else
   $util.qr($ctx.stash.conditions.add({"id": {"attributeExists": false}}))
 #end
+#set( $Conditions = $null )
 #if( $ctx.stash.conditions && $ctx.stash.conditions.size() != 0 )
   #set( $mergedConditions = {"and": $ctx.stash.conditions} )
   #set( $Conditions = $util.parseJson($util.transform.toDynamoDBConditionExpression($mergedConditions)) )
