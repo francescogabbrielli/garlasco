@@ -187,9 +187,9 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   }
 
   async publishHypothesis() {
-    const id = this.selectedHypothesis()?.hypothesis.id
-    if (id) {
-      this.dataService.submitPublicationRequest(id, this.selectedHypothesis()!.hypothesis.name, this.selectedEvent()!.name)
+    const h = this.selectedHypothesis()?.hypothesis
+    if (h && h.id) {
+      this.dataService.submitPublicationRequest(h.id, h.name, this.selectedEvent()!.name)
         .then(() => this.list.update(this.selectedHypothesis()?.hypothesis))
         .then(() => this.splash.show("🚀 Richiesta di pubblicazione inviata correttamente!"))
         .catch(error => this.splash.show(error))
@@ -202,8 +202,8 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   }
 
   openPopup(data: FullHypothesis | null = null) {
-    if (data?.clicked && !this.popupStatus.open() && this.isEditingEnabled()) {
-      data.clicked = false
+    if ((!data || data?.clicked) && !this.popupStatus.open() && this.isEditingEnabled()) {
+      if (data) data.clicked = false
       this.offEscape = this.escapeStack.push(() => this.closePopup())
       this.popupStatus.toggle(true)
     }
